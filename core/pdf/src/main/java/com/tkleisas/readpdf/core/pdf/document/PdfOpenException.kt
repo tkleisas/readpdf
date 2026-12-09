@@ -20,6 +20,9 @@ sealed class PdfOpenException(
     class PermissionDenied(cause: Throwable? = null) :
         PdfOpenException("The document cannot be read", cause)
 
+    class NotFound(cause: Throwable? = null) :
+        PdfOpenException("The PDF was moved, deleted, or is no longer accessible", cause)
+
     class CorruptDocument(cause: Throwable? = null) :
         PdfOpenException("The PDF is damaged or invalid", cause)
 
