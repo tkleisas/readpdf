@@ -1,0 +1,49 @@
+package com.tkleisas.readpdf.feature.reader
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+@Composable
+fun ReaderRoute(
+    uri: String,
+    dependencies: ReaderDependencies,
+    onBack: () -> Unit,
+) {
+    val viewModel: ReaderViewModel = viewModel(
+        factory = ReaderViewModel.factory(dependencies),
+    )
+    LaunchedEffect(uri) {
+        viewModel.open(uri)
+    }
+
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+
+    val closeReader = {
+        viewModel.closeDocument()
+        onBack()
+    }
+
+    BackHandler(onBack = closeReader)
+
+    ReaderScreen(
+        state = state,
+        settings = settings,
+        bookmarks = bookmarks,
+        session = viewModel.currentSession,
+        onBack = closeReader,
+        onRetry = viewModel::retry,
+        onSubmitPassword = viewModel::submitPassword,
+        onPageChanged = viewModel::onPageChanged,
+        onToggleBookmarkAt = viewModel::toggleBookmarkAt,
+        onSetReaderMode = viewModel::setReaderMode,
+        onSetInvertPageColors = viewModel::setInvertPageColors,
+        onSetKeepScreenOn = viewModel::setKeepScreenOn,
+        onSetShowTabletThumbnailRail = viewModel::setShowTabletThumbnailRail,
+    )
+}

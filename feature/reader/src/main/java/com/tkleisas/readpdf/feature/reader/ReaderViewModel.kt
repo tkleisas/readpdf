@@ -93,8 +93,13 @@ class ReaderViewModel(
 
     fun toggleBookmark() {
         val ready = _uiState.value as? ReaderUiState.Ready ?: return
+        toggleBookmarkAt(ready.currentPageIndex)
+    }
+
+    fun toggleBookmarkAt(pageIndex: Int) {
+        val ready = _uiState.value as? ReaderUiState.Ready ?: return
         if (ready.info.pageCount <= 0) return
-        val page = ready.currentPageIndex
+        val page = pageIndex.coerceIn(0, ready.info.pageCount - 1)
 
         viewModelScope.launch {
             runCatching {
