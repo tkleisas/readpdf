@@ -1,0 +1,334 @@
+package com.tkleisas.readpdf.feature.reader
+
+import com.tkleisas.readpdf.core.data.model.RecentDocument
+import com.tkleisas.readpdf.core.data.model.ReaderMode
+import com.tkleisas.readpdf.core.pdf.document.PdfDocumentInfo
+import com.tkleisas.readpdf.core.pdf.document.PdfOpenException
+import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ReaderViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    private lateinit var sessionFactory: FakePdfSessionFactory
+    private lateinit var metadataReader: FakeMetadataReader
+    private lateinit var recents: FakeRecentDocumentsRepository
+    private lateinit var bookmarks: FakeBookmarksRepository
+    private lateinit var settings: FakeReaderSettingsRepository
+    private lateinit var viewModel: ReaderViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        sessionFactory = FakePdfSessionFactory()
+        metadataReader = FakeMetadataReader()
+        recents = FakeRecentDocumentsRepository()
+        bookmarks = FakeBookmarksRepository()
+        settings = FakeReaderSettingsRepository()
+        viewModel = createViewModel()
+    }
+
+    @After
+    fun tearDown() {
+        viewModel.closeDocument()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `initial state is idle`() {
+        assertEquals(ReaderUiState.Idle, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `open success restores the last page and records the document`() = runTest(dispatcher) {
+        metadataReader.metadata = com.tkleisas.readpdf.core.data.document.DocumentMetadata("Novel.pdf")
+        recents = FakeRecentDocumentsRepository(
+            listOf(
+                RecentDocument(
+                    uri = "content://novel",
+                    displayName = "Novel.pdf",
+                    pageCount = 10,
+                    lastPageIndex = 4,
+                    lastOpenedAtEpochMillis = 1L,
+                ),
+            ),
+        )
+        viewModel = createViewModel()
+        val session = FakePdfSession(tenPageInfo())
+        sessionFactory.enqueueSession(session)
+
+        viewModel.open("content://novel")
+        assertEquals(ReaderUiState.Loading, viewModel.uiState.value)
+        advanceUntilIdle()
+
+        val ready = viewModel.uiState.value as ReaderUiState.Ready
+        assertEquals("Novel.pdf", ready.displayName)
+        assertEquals(4, ready.currentPageIndex)
+        assertEquals("content://novel", ready.uri)
+        assertTrue(ready.capabilities.textSearch)
+
+        assertEquals(
+            listOf(FakeRecentDocumentsRepository.RecordCall("content://novel", "Novel.pdf", 10)),
+            recents.recordCalls,
+        )
+        assertEquals(session, viewModel.currentSession)
+    }
+
+    @Test
+    fun `restored page is clamped when the document has fewer pages now`() = runTest(dispatcher) {
+        recents = FakeRecentDocumentsRepository(
+            listOf(
+                RecentDocument(
+                    uri = "content://novel",
+                    displayName = "Novel.pdf",
+                    pageCount = 10,
+                    lastPageIndex = 9,
+                    lastOpenedAtEpochMillis = 1L,
+                ),
+            ),
+        )
+        viewModel = createViewModel()
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+
+        viewModel.open("content://novel")
+        advanceUntilIdle()
+
+        assertEquals(2, (viewModel.uiState.value as ReaderUiState.Ready).currentPageIndex)
+    }
+
+    @Test
+    fun `open failure maps to a user-facing failure and retry works`() = runTest(dispatcher) {
+        sessionFactory.enqueueFailure(PdfOpenException.NotFound())
+        viewModel.open("content://missing")
+        advanceUntilIdle()
+
+        assertEquals(
+            ReaderUiState.Error(ReaderFailure.NOT_FOUND),
+            viewModel.uiState.value,
+        )
+
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is ReaderUiState.Ready)
+    }
+
+    @Test
+    fun `password required then incorrect then correct password flows`() = runTest(dispatcher) {
+        sessionFactory.enqueueFailure(PdfOpenException.PasswordRequired())
+        viewModel.open("content://secret")
+        advanceUntilIdle()
+
+        assertEquals(
+            ReaderUiState.PasswordRequired(passwordRejected = false),
+            viewModel.uiState.value,
+        )
+
+        sessionFactory.enqueueFailure(PdfOpenException.IncorrectPassword())
+        viewModel.submitPassword("wrong")
+        advanceUntilIdle()
+        assertEquals(
+            ReaderUiState.PasswordRequired(passwordRejected = true),
+            viewModel.uiState.value,
+        )
+
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.submitPassword("right")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is ReaderUiState.Ready)
+
+        assertEquals(
+            listOf(
+                FakePdfSessionFactory.OpenCall("content://secret", null),
+                FakePdfSessionFactory.OpenCall("content://secret", "wrong"),
+                FakePdfSessionFactory.OpenCall("content://secret", "right"),
+            ),
+            sessionFactory.openCalls,
+        )
+    }
+
+    @Test
+    fun `unsupported encryption is a terminal error`() = runTest(dispatcher) {
+        sessionFactory.enqueueFailure(PdfOpenException.PasswordNotSupported())
+        viewModel.open("content://secret")
+        advanceUntilIdle()
+
+        assertEquals(
+            ReaderUiState.Error(ReaderFailure.PASSWORD_NOT_SUPPORTED),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `progress is debounced and latest page wins`() = runTest(dispatcher) {
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        viewModel.onPageChanged(1)
+        advanceTimeBy(500)
+        viewModel.onPageChanged(2)
+        advanceTimeBy(749)
+        runCurrent()
+        assertTrue(recents.pageUpdates.isEmpty())
+
+        advanceTimeBy(1)
+        runCurrent()
+
+        assertEquals(listOf("content://doc" to 2), recents.pageUpdates)
+        assertEquals(2, (viewModel.uiState.value as ReaderUiState.Ready).currentPageIndex)
+    }
+
+    @Test
+    fun `page index is clamped to the document`() = runTest(dispatcher) {
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        viewModel.onPageChanged(99)
+        assertEquals(2, (viewModel.uiState.value as ReaderUiState.Ready).currentPageIndex)
+
+        viewModel.onPageChanged(-4)
+        assertEquals(0, (viewModel.uiState.value as ReaderUiState.Ready).currentPageIndex)
+    }
+
+    @Test
+    fun `closing flushes the current page and closes the session`() = runTest(dispatcher) {
+        val session = FakePdfSession(threePageInfo())
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        viewModel.onPageChanged(2)
+
+        viewModel.closeDocument()
+        advanceUntilIdle()
+
+        assertEquals(ReaderUiState.Idle, viewModel.uiState.value)
+        assertTrue(session.closed)
+        assertNull(viewModel.currentSession)
+        assertEquals(listOf("content://doc" to 2), recents.pageUpdates)
+    }
+
+    @Test
+    fun `reopening the same document does not create a second session`() = runTest(dispatcher) {
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        assertEquals(1, sessionFactory.openCalls.size)
+    }
+
+    @Test
+    fun `opening another document closes the previous session`() = runTest(dispatcher) {
+        val first = FakePdfSession(threePageInfo())
+        val second = FakePdfSession(threePageInfo())
+        sessionFactory.enqueueSession(first)
+        viewModel.open("content://one")
+        advanceUntilIdle()
+
+        sessionFactory.enqueueSession(second)
+        viewModel.open("content://two")
+        advanceUntilIdle()
+
+        assertTrue(first.closed)
+        assertFalse(second.closed)
+        assertEquals(second, viewModel.currentSession)
+    }
+
+    @Test
+    fun `bookmark toggling uses the current page`() = runTest(dispatcher) {
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        viewModel.onPageChanged(1)
+
+        viewModel.toggleBookmark()
+        advanceUntilIdle()
+
+        val bookmarks = viewModel.bookmarks.value
+        assertEquals(1, bookmarks.size)
+        assertEquals(1, bookmarks.single().pageIndex)
+    }
+
+    @Test
+    fun `reader settings are exposed and updates are delegated`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        assertEquals(ReaderMode.CONTINUOUS, viewModel.settings.value.readerMode)
+
+        viewModel.setReaderMode(ReaderMode.PAGED)
+        advanceUntilIdle()
+
+        assertEquals(ReaderMode.PAGED, viewModel.settings.value.readerMode)
+        assertEquals(ReaderMode.PAGED, settings.settings.value.readerMode)
+    }
+
+    @Test
+    fun `metadata failure falls back to a uri-derived name`() = runTest(dispatcher) {
+        viewModel.closeDocument()
+        viewModel = ReaderViewModel(
+            ReaderDependencies(
+                sessionFactory = sessionFactory,
+                recentDocuments = recents,
+                bookmarks = bookmarks,
+                settings = settings,
+                metadataReader = ThrowingMetadataReader(),
+            ),
+        )
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+
+        viewModel.open("content://downloads/My%20Book.pdf")
+        advanceUntilIdle()
+
+        assertEquals(
+            "My Book.pdf",
+            (viewModel.uiState.value as ReaderUiState.Ready).displayName,
+        )
+    }
+
+    private fun createViewModel(): ReaderViewModel {
+        return ReaderViewModel(
+            ReaderDependencies(
+                sessionFactory = sessionFactory,
+                recentDocuments = recents,
+                bookmarks = bookmarks,
+                settings = settings,
+                metadataReader = metadataReader,
+            ),
+        )
+    }
+
+    private fun threePageInfo() = PdfDocumentInfo(
+        List(3) { PdfPageSize(595f, 842f) },
+    )
+
+    private fun tenPageInfo() = PdfDocumentInfo(
+        List(10) { PdfPageSize(595f, 842f) },
+    )
+}
+
+private class ThrowingMetadataReader : com.tkleisas.readpdf.core.data.document.DocumentMetadataReader {
+    override suspend fun read(uri: String): com.tkleisas.readpdf.core.data.document.DocumentMetadata {
+        error("metadata unavailable")
+    }
+}
