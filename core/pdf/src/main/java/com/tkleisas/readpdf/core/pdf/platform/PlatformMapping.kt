@@ -1,5 +1,6 @@
 package com.tkleisas.readpdf.core.pdf.platform
 
+import android.annotation.SuppressLint
 import android.graphics.RectF
 import android.graphics.pdf.content.PdfPageGotoLinkContent
 import android.graphics.pdf.content.PdfPageLinkContent
@@ -23,6 +24,7 @@ internal fun RectF.toPageRect(): PageRect {
     )
 }
 
+@SuppressLint("NewApi")
 internal fun PageMatchBounds.toTextMatch(): TextMatch? {
     val mapped = bounds
         .map { it.toPageRect() }
@@ -31,6 +33,7 @@ internal fun PageMatchBounds.toTextMatch(): TextMatch? {
     return TextMatch(bounds = mapped, textStartIndex = textStartIndex)
 }
 
+@SuppressLint("NewApi")
 internal fun PageSelection.toTextSelection(): TextSelection? {
     val contents = selectedTextContents
     if (contents.isEmpty()) return null
@@ -44,6 +47,7 @@ internal fun PageSelection.toTextSelection(): TextSelection? {
     return TextSelection(text = text, bounds = bounds)
 }
 
+@SuppressLint("NewApi")
 internal fun PdfPageLinkContent.toPdfLink(): PdfLink? {
     val mapped = bounds.toPageRects()
     if (mapped.isEmpty()) return null
@@ -52,6 +56,7 @@ internal fun PdfPageLinkContent.toPdfLink(): PdfLink? {
     return PdfLink(bounds = mapped, target = PdfLinkTarget.External(target))
 }
 
+@SuppressLint("NewApi")
 internal fun PdfPageGotoLinkContent.toPdfLink(): PdfLink? {
     val mapped = bounds.toPageRects()
     if (mapped.isEmpty()) return null

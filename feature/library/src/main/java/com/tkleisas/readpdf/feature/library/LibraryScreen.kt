@@ -115,7 +115,7 @@ fun LibraryScreen(
                         )
 
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 300.dp),
+                            columns = GridCells.Adaptive(minSize = 340.dp),
                             contentPadding = PaddingValues(
                                 start = 20.dp,
                                 end = 20.dp,
@@ -309,9 +309,11 @@ private fun RecentDocumentCard(
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.semantics {
-                        contentDescription = moreActionsDescription
-                    },
+                    modifier = Modifier
+                        .testTag("library_document_menu_${document.uri}")
+                        .semantics {
+                            contentDescription = moreActionsDescription
+                        },
                 ) {
                     Icon(Icons.Default.MoreVert, contentDescription = null)
                 }
@@ -325,6 +327,7 @@ private fun RecentDocumentCard(
                             menuExpanded = false
                             onRemove()
                         },
+                        modifier = Modifier.testTag("library_remove_${document.uri}"),
                     )
                 }
             }

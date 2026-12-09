@@ -3,6 +3,7 @@ package com.tkleisas.readpdf.core.data.document
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 
 interface DocumentPermissionManager {
     fun takePersistableReadPermission(uri: String)
@@ -19,7 +20,7 @@ class ContentResolverDocumentPermissionManager(
     override fun takePersistableReadPermission(uri: String) {
         runCatching {
             resolver.takePersistableUriPermission(
-                Uri.parse(uri),
+                uri.toUri(),
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
@@ -28,7 +29,7 @@ class ContentResolverDocumentPermissionManager(
     override fun releaseReadPermission(uri: String) {
         runCatching {
             resolver.releasePersistableUriPermission(
-                Uri.parse(uri),
+                uri.toUri(),
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }

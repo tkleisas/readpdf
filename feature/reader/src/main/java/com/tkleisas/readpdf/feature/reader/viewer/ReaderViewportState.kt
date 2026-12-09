@@ -21,7 +21,7 @@ class ReaderViewportState(
     )
         private set
 
-    private var jumpHandler: (suspend (Int, Boolean) -> Unit)? = null
+    private var jumpHandler: (suspend (Int, Float, Boolean) -> Unit)? = null
 
     fun onViewportPageChanged(pageIndex: Int) {
         val safePage = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
@@ -30,17 +30,25 @@ class ReaderViewportState(
         onPageChanged(safePage)
     }
 
-    fun registerJumpHandler(handler: suspend (Int, Boolean) -> Unit): () -> Unit {
+    fun registerJumpHandler(handler: suspend (Int, Float, Boolean) -> Unit): () -> Unit {
         jumpHandler = handler
         return {
             if (jumpHandler === handler) jumpHandler = null
         }
     }
 
-    suspend fun jumpToPage(pageIndex: Int, animate: Boolean = true) {
+    suspend fun jumpToPage(
+        pageIndex: Int,
+        verticalFraction: Float = 0f,
+        animate: Boolean = true,
+    ) {
         val safePage = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
         currentPage = safePage
         onPageChanged(safePage)
-        jumpHandler?.invoke(safePage, animate)
+        jumpHandler?.invoke(
+            safePage,
+            verticalFraction.coerceIn(0f, 1f),
+            animate,
+        )
     }
 }

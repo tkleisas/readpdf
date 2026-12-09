@@ -3,6 +3,7 @@ package com.tkleisas.readpdf.core.data.document
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.OpenableColumns
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,7 @@ class ContentResolverDocumentMetadataReader(
     private val resolver = context.applicationContext.contentResolver
 
     override suspend fun read(uri: String): DocumentMetadata = withContext(Dispatchers.IO) {
-        val parsed = Uri.parse(uri)
+        val parsed = uri.toUri()
         val fromProvider = runCatching { queryMetadata(parsed) }.getOrNull()
         val fromFile = runCatching {
             if (parsed.scheme == ContentResolver.SCHEME_FILE) {

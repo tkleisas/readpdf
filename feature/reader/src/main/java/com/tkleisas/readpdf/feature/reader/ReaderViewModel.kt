@@ -15,7 +15,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,8 +54,8 @@ class ReaderViewModel(
     private val _outline = MutableStateFlow<ReaderOutlineState>(ReaderOutlineState.Idle)
     val outline = _outline.asStateFlow()
 
-    private val _search = MutableStateFlow(ReaderSearchState())
-    val search = _search.asStateFlow()
+    private val searchController = ReaderSearchController(viewModelScope) { currentSession }
+    val search = searchController.state
 
     var currentSession: PdfDocumentSession? = null
         private set
@@ -67,7 +66,6 @@ class ReaderViewModel(
     private var loadJob: Job? = null
     private var progressJob: Job? = null
     private var outlineJob: Job? = null
-    private var searchJob: Job? = null
     private var loadGeneration = 0
 
     fun open(uri: String) {
@@ -136,65 +134,16 @@ class ReaderViewModel(
     }
 
     fun setSearchQuery(query: String) {
-        searchJob?.cancel()
-        val ready = _uiState.value as? ReaderUiState.Ready
-            ?: return clearSearch()
-        if (!ready.capabilities.textSearch) {
-            clearSearch()
-            return
-        }
-
-        if (query.isBlank()) {
-            clearSearch()
-            return
-        }
-
-        _search.value = ReaderSearchState(
-            query = query,
-            isSearching = true,
-            totalPageCount = ready.info.pageCount,
-            searchedPageCount = 0,
-        )
-
-        val generation = loadGeneration
-        searchJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MILLIS)
-            runSearch(
-                ready = ready,
-                query = query,
-                generation = generation,
-            )
-        }
+        searchController.setQuery(query, _uiState.value as? ReaderUiState.Ready)
     }
 
-    fun nextSearchHit() {
-        val state = _search.value
-        if (state.hits.isEmpty()) return
-        val next = (state.currentHitIndex + 1).mod(state.hits.size)
-        _search.value = state.copy(currentHitIndex = next)
-    }
+    fun nextSearchHit() = searchController.next()
 
-    fun previousSearchHit() {
-        val state = _search.value
-        if (state.hits.isEmpty()) return
-        val previous = if (state.currentHitIndex <= 0) {
-            state.hits.lastIndex
-        } else {
-            state.currentHitIndex - 1
-        }
-        _search.value = state.copy(currentHitIndex = previous)
-    }
+    fun previousSearchHit() = searchController.previous()
 
-    fun selectSearchHit(index: Int) {
-        val state = _search.value
-        if (index !in state.hits.indices) return
-        _search.value = state.copy(currentHitIndex = index)
-    }
+    fun selectSearchHit(index: Int) = searchController.select(index)
 
-    fun clearSearch() {
-        searchJob?.cancel()
-        _search.value = ReaderSearchState()
-    }
+    fun clearSearch() = searchController.clear()
 
     fun printRequest(): PrintRequest? {
         val ready = _uiState.value as? ReaderUiState.Ready ?: return null
@@ -212,7 +161,6 @@ class ReaderViewModel(
         loadJob?.cancel()
         progressJob?.cancel()
         outlineJob?.cancel()
-        searchJob?.cancel()
         persistReadyPageNow()
 
         detachSession()
@@ -220,7 +168,7 @@ class ReaderViewModel(
         pendingUri = null
         activeUri.value = null
         _outline.value = ReaderOutlineState.Idle
-        _search.value = ReaderSearchState()
+        searchController.clear()
         _uiState.value = ReaderUiState.Idle
     }
 
@@ -229,9 +177,7 @@ class ReaderViewModel(
         loadJob?.cancel()
         progressJob?.cancel()
         outlineJob?.cancel()
-        searchJob?.cancel()
         detachSession()
-        super.onCleared()
     }
 
     private fun prepareForLoad(uri: String) {
@@ -239,14 +185,13 @@ class ReaderViewModel(
         loadJob?.cancel()
         progressJob?.cancel()
         outlineJob?.cancel()
-        searchJob?.cancel()
         persistReadyPageNow()
         detachSession()
 
         pendingUri = uri
         activeUri.value = null
         _outline.value = ReaderOutlineState.Idle
-        _search.value = ReaderSearchState()
+        searchController.clear()
         _uiState.value = ReaderUiState.Loading
     }
 
@@ -334,59 +279,6 @@ class ReaderViewModel(
         startOutlineLoad(uri, generation)
     }
 
-    private suspend fun runSearch(
-        ready: ReaderUiState.Ready,
-        query: String,
-        generation: Int,
-    ) {
-        val session = currentSession ?: return
-        val hits = ArrayList<SearchHit>()
-        var hitId = 0L
-        var currentIndex = -1
-
-        try {
-            for (pageIndex in 0 until ready.info.pageCount) {
-                if (generation != loadGeneration || _search.value.query != query) return
-                val matches = session.searchPage(pageIndex, query)
-                matches.forEachIndexed { occurrence, match ->
-                    if (match.bounds.isNotEmpty()) {
-                        hits += SearchHit(
-                            id = hitId++,
-                            pageIndex = pageIndex,
-                            bounds = match.bounds,
-                            occurrenceOnPage = occurrence,
-                        )
-                    }
-                }
-                if (currentIndex < 0 && hits.isNotEmpty()) currentIndex = 0
-
-                _search.value = ReaderSearchState(
-                    query = query,
-                    isSearching = true,
-                    searchedPageCount = pageIndex + 1,
-                    totalPageCount = ready.info.pageCount,
-                    hits = hits.toList(),
-                    currentHitIndex = currentIndex,
-                )
-                yield()
-            }
-
-            if (generation != loadGeneration || _search.value.query != query) return
-            _search.value = ReaderSearchState(
-                query = query,
-                isSearching = false,
-                searchedPageCount = ready.info.pageCount,
-                totalPageCount = ready.info.pageCount,
-                hits = hits.toList(),
-                currentHitIndex = if (hits.isEmpty()) -1 else currentIndex.coerceAtLeast(0),
-            )
-        } catch (_: Exception) {
-            if (generation == loadGeneration && _search.value.query == query) {
-                _search.value = _search.value.copy(isSearching = false)
-            }
-        }
-    }
-
     private fun startOutlineLoad(uri: String, generation: Int) {
         outlineJob?.cancel()
         _outline.value = ReaderOutlineState.Loading
@@ -468,7 +360,6 @@ class ReaderViewModel(
 
     companion object {
         private const val PROGRESS_DEBOUNCE_MILLIS = 750L
-        private const val SEARCH_DEBOUNCE_MILLIS = 300L
 
         fun factory(dependencies: ReaderDependencies): ViewModelProvider.Factory {
             return viewModelFactory {

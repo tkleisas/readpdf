@@ -32,7 +32,7 @@ class ReaderViewportStateTest {
         val changes = mutableListOf<Int>()
         val state = ReaderViewportState(5, initialPage = 0) { changes += it }
         val jumps = mutableListOf<Pair<Int, Boolean>>()
-        state.registerJumpHandler { page, animate ->
+        state.registerJumpHandler { page, _, animate ->
             jumps += page to animate
         }
 
@@ -44,10 +44,21 @@ class ReaderViewportStateTest {
     }
 
     @Test
+    fun `jump passes a clamped vertical anchor`() = runTest {
+        val state = ReaderViewportState(3, initialPage = 0) {}
+        var anchor: Float? = null
+        state.registerJumpHandler { _, fraction, _ -> anchor = fraction }
+
+        state.jumpToPage(1, verticalFraction = 0.75f)
+
+        assertEquals(0.75f, anchor)
+    }
+
+    @Test
     fun `jump is clamped to the last page`() = runTest {
         val state = ReaderViewportState(2, initialPage = 0) {}
         var jumped: Int? = null
-        state.registerJumpHandler { page, _ -> jumped = page }
+        state.registerJumpHandler { page, _, _ -> jumped = page }
 
         state.jumpToPage(100)
 

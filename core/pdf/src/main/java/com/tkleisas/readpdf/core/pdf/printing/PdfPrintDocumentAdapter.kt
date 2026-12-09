@@ -14,7 +14,7 @@ import com.tkleisas.readpdf.core.pdf.document.PdfSessionFactory
  * it can be tested without the framework's package-private callbacks.
  */
 class PdfPrintDocumentAdapter(
-    context: Context,
+    private val context: Context,
     sessionFactory: PdfSessionFactory,
     request: PrintRequest,
 ) : PrintDocumentAdapter() {
@@ -58,7 +58,9 @@ class PdfPrintDocumentAdapter(
             }
 
             PrintWriteResult.Cancelled -> callback.onWriteCancelled()
-            is PrintWriteResult.Failed -> callback.onWriteFailed(result.message)
+            is PrintWriteResult.Failed -> callback.onWriteFailed(
+                context.getString(com.tkleisas.readpdf.core.pdf.R.string.print_failed),
+            )
         }
     }
 }

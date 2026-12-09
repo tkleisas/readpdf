@@ -106,11 +106,15 @@ fun ContinuousPdfViewer(
         val latestZoom by rememberUpdatedState(zoom)
 
         DisposableEffect(viewportState, listState) {
-            val unregister = viewportState.registerJumpHandler { page, animate ->
+            val unregister = viewportState.registerJumpHandler { page, fraction, animate ->
+                val pageHeightPx = info.pageSize(page)?.let { size ->
+                    contentWidthPx / size.aspectRatio
+                } ?: 0f
+                val pixelOffset = (pageHeightPx * fraction).toInt().coerceAtLeast(0)
                 if (animate) {
-                    listState.animateScrollToItem(page)
+                    listState.animateScrollToItem(page, pixelOffset)
                 } else {
-                    listState.scrollToItem(page)
+                    listState.scrollToItem(page, pixelOffset)
                 }
             }
             onDispose(unregister)

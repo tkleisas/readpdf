@@ -82,7 +82,7 @@ fun PagedPdfViewer(
     val colorFilter = rememberPageColorFilter(invertPageColors)
 
     DisposableEffect(viewportState, pagerState) {
-        val unregister = viewportState.registerJumpHandler { page, animate ->
+        val unregister = viewportState.registerJumpHandler { page, _, animate ->
             if (animate) {
                 pagerState.animateScrollToPage(page)
             } else {
