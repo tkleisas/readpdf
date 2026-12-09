@@ -18,6 +18,9 @@ import com.tkleisas.readpdf.core.pdf.document.PdfLink
 import com.tkleisas.readpdf.core.pdf.document.PdfSessionFactory
 import com.tkleisas.readpdf.core.pdf.document.TextMatch
 import com.tkleisas.readpdf.core.pdf.document.TextSelection
+import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
+import com.tkleisas.readpdf.core.pdf.outline.OutlineResult
+import com.tkleisas.readpdf.core.pdf.outline.PdfOutlineReader
 import com.tkleisas.readpdf.core.pdf.geometry.PagePoint
 import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
 import kotlinx.coroutines.flow.Flow
@@ -154,5 +157,16 @@ class FakeReaderSettingsRepository(
 
     override suspend fun setShowTabletThumbnailRail(enabled: Boolean) {
         settings.value = settings.value.copy(showTabletThumbnailRail = enabled)
+    }
+}
+
+
+class FakePdfOutlineReader(
+    var result: OutlineResult = OutlineResult.Available(emptyList()),
+    var failure: Throwable? = null,
+) : PdfOutlineReader {
+    override suspend fun read(uri: String): OutlineResult {
+        failure?.let { throw it }
+        return result
     }
 }

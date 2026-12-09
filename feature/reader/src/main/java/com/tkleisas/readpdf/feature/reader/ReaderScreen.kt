@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,16 +27,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +73,7 @@ import com.tkleisas.readpdf.core.data.model.PageBookmark
 import com.tkleisas.readpdf.core.data.model.ReaderMode
 import com.tkleisas.readpdf.core.data.model.ReaderSettings
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentSession
+import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
 import com.tkleisas.readpdf.feature.reader.viewer.ContinuousPdfViewer
 import com.tkleisas.readpdf.feature.reader.viewer.PageThumbnailRail
 import com.tkleisas.readpdf.feature.reader.viewer.PagedPdfViewer
@@ -78,6 +86,7 @@ internal fun ReaderScreen(
     state: ReaderUiState,
     settings: ReaderSettings,
     bookmarks: List<PageBookmark>,
+    outline: ReaderOutlineState,
     session: PdfDocumentSession?,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -114,6 +123,7 @@ internal fun ReaderScreen(
                     state = current,
                     settings = settings,
                     bookmarks = bookmarks,
+                    outline = outline,
                     session = session,
                     onBack = onBack,
                     onPageChanged = onPageChanged,
@@ -133,6 +143,7 @@ private fun ReadyReaderScreen(
     state: ReaderUiState.Ready,
     settings: ReaderSettings,
     bookmarks: List<PageBookmark>,
+    outline: ReaderOutlineState,
     session: PdfDocumentSession,
     onBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
@@ -163,6 +174,8 @@ private fun ReadyReaderScreen(
     var continuousZoom by remember(state.uri) { mutableStateOf(1f) }
     var menuOpen by remember { mutableStateOf(false) }
     var jumpDialogOpen by remember { mutableStateOf(false) }
+    var outlineSheetOpen by remember { mutableStateOf(false) }
+    var bookmarksSheetOpen by remember { mutableStateOf(false) }
     val isBookmarked = bookmarks.any { it.pageIndex == viewportState.currentPage }
 
     val view = LocalView.current
@@ -192,6 +205,14 @@ private fun ReadyReaderScreen(
                     onJumpToPage = {
                         menuOpen = false
                         jumpDialogOpen = true
+                    },
+                    onShowOutline = {
+                        menuOpen = false
+                        outlineSheetOpen = true
+                    },
+                    onShowBookmarks = {
+                        menuOpen = false
+                        bookmarksSheetOpen = true
                     },
                     onSetReaderMode = { mode ->
                         menuOpen = false
@@ -287,6 +308,29 @@ private fun ReadyReaderScreen(
             },
         )
     }
+
+    if (outlineSheetOpen) {
+        ContentsSheet(
+            outline = outline,
+            onDismiss = { outlineSheetOpen = false },
+            onJumpToPage = { pageIndex ->
+                outlineSheetOpen = false
+                scope.launch { viewportState.jumpToPage(pageIndex) }
+            },
+        )
+    }
+
+    if (bookmarksSheetOpen) {
+        BookmarksSheet(
+            bookmarks = bookmarks,
+            onDismiss = { bookmarksSheetOpen = false },
+            onJumpToPage = { pageIndex ->
+                bookmarksSheetOpen = false
+                scope.launch { viewportState.jumpToPage(pageIndex) }
+            },
+            onRemoveBookmark = { pageIndex -> onToggleBookmarkAt(pageIndex) },
+        )
+    }
 }
 
 @Composable
@@ -373,6 +417,8 @@ private fun ReaderOverflowMenu(
     isTablet: Boolean,
     settings: ReaderSettings,
     onJumpToPage: () -> Unit,
+    onShowOutline: () -> Unit,
+    onShowBookmarks: () -> Unit,
     onSetReaderMode: (ReaderMode) -> Unit,
     onSetInvertPages: () -> Unit,
     onSetKeepScreenOn: () -> Unit,
@@ -385,6 +431,14 @@ private fun ReaderOverflowMenu(
         DropdownMenuItem(
             text = { Text(stringResource(R.string.reader_jump_to_page)) },
             onClick = onJumpToPage,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.reader_contents)) },
+            onClick = onShowOutline,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.reader_bookmarks)) },
+            onClick = onShowBookmarks,
         )
         if (isTablet) {
             DropdownMenuItem(
@@ -730,4 +784,203 @@ private fun ReaderBackButton(
             contentDescription = stringResource(R.string.reader_back),
         )
     }
+}
+
+
+private data class FlatOutlineEntry(
+    val entry: OutlineEntry,
+    val depth: Int,
+)
+
+private fun flattenOutline(entries: List<OutlineEntry>): List<FlatOutlineEntry> {
+    val flattened = ArrayList<FlatOutlineEntry>()
+    fun visit(nodes: List<OutlineEntry>, depth: Int) {
+        for (entry in nodes) {
+            if (flattened.size >= 2000) return
+            flattened += FlatOutlineEntry(entry, depth)
+            visit(entry.children, depth + 1)
+        }
+    }
+    visit(entries, 0)
+    return flattened
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContentsSheet(
+    outline: ReaderOutlineState,
+    onDismiss: () -> Unit,
+    onJumpToPage: (Int) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = stringResource(R.string.reader_contents),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+            )
+            when (outline) {
+                ReaderOutlineState.Idle,
+                ReaderOutlineState.Loading,
+                -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                ReaderOutlineState.Unavailable -> SheetMessage(
+                    text = stringResource(R.string.reader_outline_unavailable),
+                )
+
+                is ReaderOutlineState.Available -> {
+                    if (outline.entries.isEmpty()) {
+                        SheetMessage(text = stringResource(R.string.reader_outline_empty))
+                    } else {
+                        val rows = remember(outline.entries) { flattenOutline(outline.entries) }
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 520.dp)
+                                .testTag("reader_outline_list"),
+                        ) {
+                            items(rows.size) { index ->
+                                val row = rows[index]
+                                OutlineRow(
+                                    row = row,
+                                    onClick = {
+                                        row.entry.pageIndex?.let(onJumpToPage)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun OutlineRow(
+    row: FlatOutlineEntry,
+    onClick: () -> Unit,
+) {
+    val enabled = row.entry.pageIndex != null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClickLabel = row.entry.title, onClick = onClick)
+            .padding(
+                start = 24.dp + (row.depth * 16).dp,
+                end = 24.dp,
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = row.entry.title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        row.entry.pageIndex?.let { pageIndex ->
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = (pageIndex + 1).toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BookmarksSheet(
+    bookmarks: List<PageBookmark>,
+    onDismiss: () -> Unit,
+    onJumpToPage: (Int) -> Unit,
+    onRemoveBookmark: (Int) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = stringResource(R.string.reader_bookmarks),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+            )
+            if (bookmarks.isEmpty()) {
+                SheetMessage(text = stringResource(R.string.reader_bookmarks_empty))
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 520.dp)
+                        .testTag("reader_bookmarks_list"),
+                ) {
+                    items(bookmarks, key = { it.pageIndex }) { bookmark ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onJumpToPage(bookmark.pageIndex) }
+                                .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.reader_bookmark_page,
+                                    bookmark.pageIndex + 1,
+                                ),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(
+                                onClick = { onRemoveBookmark(bookmark.pageIndex) },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = stringResource(
+                                        R.string.reader_remove_bookmark,
+                                        bookmark.pageIndex + 1,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SheetMessage(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+    )
 }

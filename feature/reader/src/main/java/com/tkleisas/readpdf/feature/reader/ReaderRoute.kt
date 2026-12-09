@@ -23,6 +23,7 @@ fun ReaderRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val outline by viewModel.outline.collectAsStateWithLifecycle()
 
     val closeReader = {
         viewModel.closeDocument()
@@ -35,6 +36,7 @@ fun ReaderRoute(
         state = state,
         settings = settings,
         bookmarks = bookmarks,
+        outline = outline,
         session = viewModel.currentSession,
         onBack = closeReader,
         onRetry = viewModel::retry,

@@ -4,6 +4,8 @@ import com.tkleisas.readpdf.core.data.model.RecentDocument
 import com.tkleisas.readpdf.core.data.model.ReaderMode
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentInfo
 import com.tkleisas.readpdf.core.pdf.document.PdfOpenException
+import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
+import com.tkleisas.readpdf.core.pdf.outline.OutlineResult
 import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +34,7 @@ class ReaderViewModelTest {
     private lateinit var recents: FakeRecentDocumentsRepository
     private lateinit var bookmarks: FakeBookmarksRepository
     private lateinit var settings: FakeReaderSettingsRepository
+    private lateinit var outlineReader: FakePdfOutlineReader
     private lateinit var viewModel: ReaderViewModel
 
     @Before
@@ -42,6 +45,7 @@ class ReaderViewModelTest {
         recents = FakeRecentDocumentsRepository()
         bookmarks = FakeBookmarksRepository()
         settings = FakeReaderSettingsRepository()
+        outlineReader = FakePdfOutlineReader()
         viewModel = createViewModel()
     }
 
@@ -272,6 +276,29 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `outline is loaded for the open document`() = runTest(dispatcher) {
+        outlineReader.result = OutlineResult.Available(
+            listOf(OutlineEntry(title = "Chapter", pageIndex = 1)),
+        )
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        val outline = viewModel.outline.value as ReaderOutlineState.Available
+        assertEquals("Chapter", outline.entries.single().title)
+    }
+
+    @Test
+    fun `outline failure degrades to unavailable`() = runTest(dispatcher) {
+        outlineReader.failure = IllegalStateException("bad outline")
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        assertEquals(ReaderOutlineState.Unavailable, viewModel.outline.value)
+    }
+
+    @Test
     fun `reader settings are exposed and updates are delegated`() = runTest(dispatcher) {
         advanceUntilIdle()
         assertEquals(ReaderMode.CONTINUOUS, viewModel.settings.value.readerMode)
@@ -293,6 +320,7 @@ class ReaderViewModelTest {
                 bookmarks = bookmarks,
                 settings = settings,
                 metadataReader = ThrowingMetadataReader(),
+                outlineReader = outlineReader,
             ),
         )
         sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
@@ -314,6 +342,7 @@ class ReaderViewModelTest {
                 bookmarks = bookmarks,
                 settings = settings,
                 metadataReader = metadataReader,
+                outlineReader = outlineReader,
             ),
         )
     }

@@ -7,6 +7,7 @@ import com.tkleisas.readpdf.core.data.document.ContentResolverDocumentPermission
 import com.tkleisas.readpdf.core.data.recents.PersistentRecentDocumentsRepository
 import com.tkleisas.readpdf.core.data.settings.DataStoreReaderSettingsRepository
 import com.tkleisas.readpdf.core.data.storage.createReadPdfStorages
+import com.tkleisas.readpdf.core.pdf.outline.ContentResolverPdfOutlineReader
 import com.tkleisas.readpdf.core.pdf.platform.PlatformPdfSessionFactory
 import com.tkleisas.readpdf.feature.library.LibraryDependencies
 import com.tkleisas.readpdf.feature.reader.ReaderDependencies
@@ -27,6 +28,7 @@ class AppGraph(context: Context) {
     )
     val sessionFactory = PlatformPdfSessionFactory(appContext)
     val metadataReader = ContentResolverDocumentMetadataReader(appContext)
+    val outlineReader = ContentResolverPdfOutlineReader(appContext)
     val permissions = ContentResolverDocumentPermissionManager(appContext)
 
     val readerDependencies = ReaderDependencies(
@@ -35,6 +37,7 @@ class AppGraph(context: Context) {
         bookmarks = bookmarks,
         settings = settings,
         metadataReader = metadataReader,
+        outlineReader = outlineReader,
     )
 
     val libraryDependencies = LibraryDependencies(

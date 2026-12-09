@@ -19,6 +19,14 @@
     <string name="reader_keep_awake">Keep screen on</string>
     <string name="reader_thumbnails">Page thumbnails</string>
     <string name="reader_pages_header">Pages</string>
+    <string name="reader_contents">Contents</string>
+    <string name="reader_bookmarks">Bookmarks</string>
+    <string name="reader_outline_loading">Loading outline…</string>
+    <string name="reader_outline_empty">This PDF has no outline.</string>
+    <string name="reader_outline_unavailable">The outline could not be read.</string>
+    <string name="reader_bookmarks_empty">No bookmarks yet. Use the bookmark button to save a page.</string>
+    <string name="reader_bookmark_page">Page %1$d</string>
+    <string name="reader_remove_bookmark">Remove bookmark for page %1$d</string>
     <string name="reader_thumbnail_description">Go to page %1$d</string>
     <string name="reader_bookmark_add">Bookmark this page</string>
     <string name="reader_bookmark_remove">Remove bookmark</string>

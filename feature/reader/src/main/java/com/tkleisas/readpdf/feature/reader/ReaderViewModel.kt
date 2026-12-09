@@ -50,6 +50,9 @@ class ReaderViewModel(
             initialValue = emptyList(),
         )
 
+    private val _outline = MutableStateFlow<ReaderOutlineState>(ReaderOutlineState.Idle)
+    val outline = _outline.asStateFlow()
+
     var currentSession: PdfDocumentSession? = null
         private set
 
@@ -57,6 +60,7 @@ class ReaderViewModel(
     private var pendingUri: String? = null
     private var loadJob: Job? = null
     private var progressJob: Job? = null
+    private var outlineJob: Job? = null
     private var loadGeneration = 0
 
     fun open(uri: String) {
@@ -128,12 +132,14 @@ class ReaderViewModel(
         loadGeneration += 1
         loadJob?.cancel()
         progressJob?.cancel()
+        outlineJob?.cancel()
         persistReadyPageNow()
 
         detachSession()
         loadedUri = null
         pendingUri = null
         activeUri.value = null
+        _outline.value = ReaderOutlineState.Idle
         _uiState.value = ReaderUiState.Idle
     }
 
@@ -141,6 +147,7 @@ class ReaderViewModel(
         loadGeneration += 1
         loadJob?.cancel()
         progressJob?.cancel()
+        outlineJob?.cancel()
         detachSession()
         super.onCleared()
     }
@@ -149,11 +156,13 @@ class ReaderViewModel(
         loadGeneration += 1
         loadJob?.cancel()
         progressJob?.cancel()
+        outlineJob?.cancel()
         persistReadyPageNow()
         detachSession()
 
         pendingUri = uri
         activeUri.value = null
+        _outline.value = ReaderOutlineState.Idle
         _uiState.value = ReaderUiState.Loading
     }
 
@@ -236,6 +245,28 @@ class ReaderViewModel(
             capabilities = session.capabilities,
             currentPageIndex = restoredPage,
         )
+
+        startOutlineLoad(uri, generation)
+    }
+
+    private fun startOutlineLoad(uri: String, generation: Int) {
+        outlineJob?.cancel()
+        _outline.value = ReaderOutlineState.Loading
+        outlineJob = viewModelScope.launch {
+            val result = runCatching {
+                dependencies.outlineReader.read(uri)
+            }.getOrNull()
+
+            if (generation != loadGeneration) return@launch
+
+            _outline.value = when {
+                result == null -> ReaderOutlineState.Unavailable
+                result is com.tkleisas.readpdf.core.pdf.outline.OutlineResult.Available ->
+                    ReaderOutlineState.Available(result.entries)
+
+                else -> ReaderOutlineState.Unavailable
+            }
+        }
     }
 
     private fun handleOpenFailure(failure: PdfOpenException) {
