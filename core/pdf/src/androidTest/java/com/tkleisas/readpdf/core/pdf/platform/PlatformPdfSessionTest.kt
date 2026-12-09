@@ -9,9 +9,12 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tkleisas.readpdf.core.pdf.document.PageRenderRequest
+import com.tkleisas.readpdf.core.pdf.document.PdfLinkTarget
 import com.tkleisas.readpdf.core.pdf.document.PdfOpenException
+import com.tkleisas.readpdf.core.pdf.geometry.PagePoint
 import com.tkleisas.readpdf.core.pdf.geometry.PageRect
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -106,6 +109,64 @@ class PlatformPdfSessionTest {
     }
 
     @Test
+    fun selectsTextWhenBackendSupportsIt() = runBlocking {
+        val file = createTextPdf(pageCount = 1)
+
+        factory.open(Uri.fromFile(file).toString()).use { session ->
+            assumeTrue("text selection is unavailable on this device", session.capabilities.textSelection)
+
+            val selection = session.selectText(
+                pageIndex = 0,
+                start = PagePoint(40f, 95f),
+                end = PagePoint(500f, 140f),
+            )
+
+            assertTrue("selection should contain the rendered text", selection != null)
+            assertTrue(
+                "selected text was '${selection?.text}'",
+                selection!!.text.contains("needle"),
+            )
+            assertTrue(selection.bounds.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun selectAllTextUsingPageCornersWhenSupported() = runBlocking {
+        val file = createTextPdf(pageCount = 1)
+
+        factory.open(Uri.fromFile(file).toString()).use { session ->
+            assumeTrue("text selection is unavailable on this device", session.capabilities.textSelection)
+
+            val selection = session.selectText(
+                pageIndex = 0,
+                start = PagePoint(0f, 0f),
+                end = PagePoint(595f, 842f),
+            )
+
+            assertTrue(selection?.text?.contains("needle") == true)
+        }
+    }
+
+    @Test
+    fun exposesExternalLinksWhenSupported() = runBlocking {
+        val file = createLinkPdf()
+
+        factory.open(Uri.fromFile(file).toString()).use { session ->
+            assumeTrue("link extraction is unavailable on this device", session.capabilities.links)
+
+            val links = session.pageLinks(0)
+
+            assertTrue(
+                "links were $links",
+                links.any { link ->
+                    (link.target as? PdfLinkTarget.External)?.uri
+                        ?.startsWith("https://example.com") == true
+                },
+            )
+        }
+    }
+
+    @Test
     fun corruptDocumentIsReportedAsAnOpenFailure() = runBlocking {
         val file = File(context.cacheDir, "not-a-pdf-${System.nanoTime()}.pdf")
         file.writeText("this is definitely not a pdf")
@@ -170,6 +231,43 @@ class PlatformPdfSessionTest {
         }
         FileOutputStream(file).use(document::writeTo)
         document.close()
+        return file
+    }
+
+
+    private fun createLinkPdf(): File {
+        val objects = listOf(
+            "<< /Type /Catalog /Pages 2 0 R /Dests << /p2 [4 0 R /Fit] >> >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [5 0 R 6 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [64 700 300 740] /A << /S /URI /URI (https://example.com/readpdf) >> >>",
+            "<< /Type /Annot /Subtype /Link /Rect [64 640 300 680] /Dest (p2) >>",
+        )
+        val output = ByteArrayOutputStream()
+        output.write("%PDF-1.4\n".toByteArray(Charsets.ISO_8859_1))
+        val offsets = IntArray(objects.size + 1)
+        objects.forEachIndexed { index, body ->
+            val number = index + 1
+            offsets[number] = output.size()
+            output.write("$number 0 obj\n$body\nendobj\n".toByteArray(Charsets.ISO_8859_1))
+        }
+        val xref = output.size()
+        output.write("xref\n0 ${objects.size + 1}\n".toByteArray(Charsets.ISO_8859_1))
+        output.write("0000000000 65535 f \n".toByteArray(Charsets.ISO_8859_1))
+        for (index in 1..objects.size) {
+            output.write(
+                "%010d 00000 n \n".format(offsets[index]).toByteArray(Charsets.ISO_8859_1),
+            )
+        }
+        output.write(
+            "trailer\n<< /Size ${objects.size + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n"
+                .toByteArray(Charsets.ISO_8859_1),
+        )
+
+        val file = File(context.cacheDir, "links-${System.nanoTime()}.pdf")
+        file.writeBytes(output.toByteArray())
+        files += file
         return file
     }
 

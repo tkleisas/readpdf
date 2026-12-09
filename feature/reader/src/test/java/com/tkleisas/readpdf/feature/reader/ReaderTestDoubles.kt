@@ -35,12 +35,17 @@ class FakePdfSession(
 ) : PdfDocumentSession {
     var closed = false
         private set
+    var searchResults: Map<Int, List<TextMatch>> = emptyMap()
+    val searchCalls = mutableListOf<Pair<Int, String>>()
 
     override suspend fun renderPage(request: PageRenderRequest): Bitmap {
         throw UnsupportedOperationException("Rendering is not used in ViewModel tests")
     }
 
-    override suspend fun searchPage(pageIndex: Int, query: String): List<TextMatch> = emptyList()
+    override suspend fun searchPage(pageIndex: Int, query: String): List<TextMatch> {
+        searchCalls += pageIndex to query
+        return searchResults[pageIndex].orEmpty()
+    }
 
     override suspend fun selectText(
         pageIndex: Int,

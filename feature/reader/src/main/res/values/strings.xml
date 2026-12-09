@@ -22,6 +22,20 @@
     <string name="reader_contents">Contents</string>
     <string name="reader_bookmarks">Bookmarks</string>
     <string name="reader_print">Print</string>
+    <string name="reader_search">Search in document</string>
+    <string name="reader_search_hint">Find text</string>
+    <string name="reader_clear_search">Clear search</string>
+    <string name="reader_search_prompt">Type a word or phrase to search this PDF.</string>
+    <string name="reader_search_progress">Searching page %1$d of %2$d…</string>
+    <string name="reader_search_no_results">No matches</string>
+    <string name="reader_search_position">Match %1$d of %2$d</string>
+    <string name="reader_search_result_page">Page %1$d</string>
+    <string name="reader_previous">Previous</string>
+    <string name="reader_next">Next</string>
+    <plurals name="reader_search_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
     <string name="reader_outline_loading">Loading outline…</string>
     <string name="reader_outline_empty">This PDF has no outline.</string>
     <string name="reader_outline_unavailable">The outline could not be read.</string>
@@ -43,5 +57,10 @@
     <string name="reader_error_unsupported">This PDF uses a feature that is not supported on this device.</string>
     <string name="reader_error_password_not_supported">Password-protected PDFs require Android 15+, or Android 12+ with the PDF system update.</string>
     <string name="reader_error_unknown">An unexpected error occurred while opening the PDF.</string>
+    <string name="reader_untitled">Untitled</string>
+    <string name="reader_copy">Copy</string>
+    <string name="reader_select_all">Select all</string>
+    <string name="reader_done">Done</string>
+    <string name="reader_copied">Text copied</string>
     <string name="reader_retry">Try again</string>
 </resources>

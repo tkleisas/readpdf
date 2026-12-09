@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -34,17 +34,26 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentInfo
+import com.tkleisas.readpdf.core.pdf.document.PdfLink
+import com.tkleisas.readpdf.core.pdf.document.PdfLinkTarget
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentSession
 import com.tkleisas.readpdf.core.pdf.geometry.FitMode
 import com.tkleisas.readpdf.core.pdf.geometry.PageViewportGeometry
 import com.tkleisas.readpdf.core.pdf.geometry.PagedPageLayout
+import com.tkleisas.readpdf.core.pdf.geometry.ContentPoint
+import com.tkleisas.readpdf.core.pdf.geometry.PagePoint
 import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
+import com.tkleisas.readpdf.feature.reader.R
+import com.tkleisas.readpdf.feature.reader.ReaderSelectionState
+import com.tkleisas.readpdf.feature.reader.SearchHit
+import com.tkleisas.readpdf.feature.reader.SelectionHandle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
 
@@ -54,6 +63,15 @@ fun PagedPdfViewer(
     info: PdfDocumentInfo,
     viewportState: ReaderViewportState,
     invertPageColors: Boolean,
+    searchHits: List<SearchHit> = emptyList(),
+    currentSearchHitId: Long? = null,
+    selection: ReaderSelectionState? = null,
+    textSelectionEnabled: Boolean = false,
+    linksEnabled: Boolean = false,
+    onStartSelection: (Int, PagePoint) -> Unit = { _, _ -> },
+    onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit = { _, _ -> },
+    onClearSelection: () -> Unit = {},
+    onLinkTarget: (PdfLinkTarget) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState(
@@ -97,6 +115,15 @@ fun PagedPdfViewer(
             pageSize = info.pageSizes[pageIndex],
             pageCount = info.pageCount,
             colorFilter = colorFilter,
+            searchHits = searchHits.filter { it.pageIndex == pageIndex },
+            currentSearchHitId = currentSearchHitId,
+            selection = selection?.takeIf { it.pageIndex == pageIndex },
+            textSelectionEnabled = textSelectionEnabled,
+            linksEnabled = linksEnabled,
+            onStartSelection = { point -> onStartSelection(pageIndex, point) },
+            onMoveSelectionHandle = onMoveSelectionHandle,
+            onClearSelection = onClearSelection,
+            onLinkTarget = onLinkTarget,
             onZoomChanged = { zoomed ->
                 if (pageIndex == pagerState.currentPage) {
                     currentPageZoomed = zoomed
@@ -113,6 +140,15 @@ private fun PagedPage(
     pageSize: PdfPageSize,
     pageCount: Int,
     colorFilter: ColorFilter?,
+    searchHits: List<SearchHit>,
+    currentSearchHitId: Long?,
+    selection: ReaderSelectionState?,
+    textSelectionEnabled: Boolean,
+    linksEnabled: Boolean,
+    onStartSelection: (PagePoint) -> Unit,
+    onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit,
+    onClearSelection: () -> Unit,
+    onLinkTarget: (PdfLinkTarget) -> Unit,
     onZoomChanged: (Boolean) -> Unit,
 ) {
     BoxWithConstraints(
@@ -150,6 +186,30 @@ private fun PagedPage(
             displayWidthPx = layout.widthPx.roundToInt().coerceAtLeast(1),
             budget = budget,
         )
+
+        val coordinates = PageInteractionCoordinates(
+            pageToLocal = { point ->
+                val content = layout.transform.pageToContent(point)
+                Offset(content.x, content.y)
+            },
+            localToPage = { offset ->
+                layout.transform.contentToPage(ContentPoint(offset.x, offset.y))
+            },
+            containsLocal = { offset ->
+                offset.x in layout.leftPx..layout.rightPx &&
+                    offset.y in layout.topPx..layout.bottomPx
+            },
+        )
+        var links by remember(session, pageIndex, linksEnabled) {
+            mutableStateOf(emptyList<PdfLink>())
+        }
+        LaunchedEffect(session, pageIndex, linksEnabled) {
+            links = if (linksEnabled) {
+                runCatching { session.pageLinks(pageIndex) }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+        }
 
         LaunchedEffect(zoom) {
             onZoomChanged(zoom > 1.001f)
@@ -242,25 +302,10 @@ private fun PagedPage(
             }
         }
 
-        val doubleTapModifier = Modifier.pointerInput(pageIndex) {
-            detectTapGestures(
-                onDoubleTap = {
-                    if (latestZoom > 1.001f) {
-                        zoom = 1f
-                        pan = Offset.Zero
-                    } else {
-                        zoom = PageViewportGeometry.DOUBLE_TAP_ZOOM
-                        pan = Offset.Zero
-                    }
-                },
-            )
-        }
-
-        val description = "Page ${pageIndex + 1} of $pageCount"
+        val description = stringResource(R.string.reader_page_description, pageIndex + 1, pageCount)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(doubleTapModifier)
                 .then(gestureModifier)
                 .semantics { contentDescription = description },
         ) {
@@ -296,6 +341,27 @@ private fun PagedPage(
                             colorFilter = colorFilter,
                         )
                     }
+
+                    searchHits
+                        .sortedBy { it.id == currentSearchHitId }
+                        .forEach { hit ->
+                            val color = if (hit.id == currentSearchHitId) {
+                                ReaderColors.CurrentSearchHighlight
+                            } else {
+                                ReaderColors.SearchHighlight
+                            }
+                            hit.bounds.forEach { rect ->
+                                val mapped = layout.transform.pageRectToContent(rect)
+                                drawRect(
+                                    color = color,
+                                    topLeft = Offset(mapped.left, mapped.top),
+                                    size = androidx.compose.ui.geometry.Size(
+                                        mapped.width,
+                                        mapped.height,
+                                    ),
+                                )
+                            }
+                        }
                 }
             }
 
@@ -307,6 +373,30 @@ private fun PagedPage(
                     CircularProgressIndicator()
                 }
             }
+
+            PageInteractionLayer(
+                pageSize = pageSize,
+                coordinates = coordinates,
+                gestureKey = layout,
+                selection = selection,
+                selectionEnabled = textSelectionEnabled,
+                linksEnabled = linksEnabled,
+                links = links,
+                onDoubleTap = {
+                    if (latestZoom > 1.001f) {
+                        zoom = 1f
+                        pan = Offset.Zero
+                    } else {
+                        zoom = PageViewportGeometry.DOUBLE_TAP_ZOOM
+                        pan = Offset.Zero
+                    }
+                },
+                onStartSelection = onStartSelection,
+                onMoveSelectionHandle = onMoveSelectionHandle,
+                onClearSelection = onClearSelection,
+                onLinkTarget = onLinkTarget,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

@@ -28,6 +28,7 @@ fun ReaderRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val outline by viewModel.outline.collectAsStateWithLifecycle()
+    val search by viewModel.search.collectAsStateWithLifecycle()
 
     val closeReader = {
         viewModel.closeDocument()
@@ -50,6 +51,7 @@ fun ReaderRoute(
         settings = settings,
         bookmarks = bookmarks,
         outline = outline,
+        search = search,
         session = viewModel.currentSession,
         onBack = closeReader,
         onRetry = viewModel::retry,
@@ -61,5 +63,10 @@ fun ReaderRoute(
         onSetKeepScreenOn = viewModel::setKeepScreenOn,
         onSetShowTabletThumbnailRail = viewModel::setShowTabletThumbnailRail,
         onPrint = onPrint,
+        onSearchQueryChange = viewModel::setSearchQuery,
+        onNextSearchHit = viewModel::nextSearchHit,
+        onPreviousSearchHit = viewModel::previousSearchHit,
+        onSelectSearchHit = viewModel::selectSearchHit,
+        onClearSearch = viewModel::clearSearch,
     )
 }

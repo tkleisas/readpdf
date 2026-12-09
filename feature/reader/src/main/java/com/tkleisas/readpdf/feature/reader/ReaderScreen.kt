@@ -1,5 +1,10 @@
 package com.tkleisas.readpdf.feature.reader
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -38,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,10 +64,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,12 +86,15 @@ import com.tkleisas.readpdf.core.data.model.PageBookmark
 import com.tkleisas.readpdf.core.data.model.ReaderMode
 import com.tkleisas.readpdf.core.data.model.ReaderSettings
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentSession
+import com.tkleisas.readpdf.core.pdf.document.PdfLinkTarget
+import com.tkleisas.readpdf.core.pdf.geometry.PagePoint
 import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
 import com.tkleisas.readpdf.feature.reader.viewer.ContinuousPdfViewer
 import com.tkleisas.readpdf.feature.reader.viewer.PageThumbnailRail
 import com.tkleisas.readpdf.feature.reader.viewer.PagedPdfViewer
 import com.tkleisas.readpdf.feature.reader.viewer.ReaderColors
 import com.tkleisas.readpdf.feature.reader.viewer.ReaderViewportState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -87,6 +103,7 @@ internal fun ReaderScreen(
     settings: ReaderSettings,
     bookmarks: List<PageBookmark>,
     outline: ReaderOutlineState,
+    search: ReaderSearchState,
     session: PdfDocumentSession?,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -98,6 +115,11 @@ internal fun ReaderScreen(
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetShowTabletThumbnailRail: (Boolean) -> Unit,
     onPrint: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onNextSearchHit: () -> Unit,
+    onPreviousSearchHit: () -> Unit,
+    onSelectSearchHit: (Int) -> Unit,
+    onClearSearch: () -> Unit,
 ) {
     when (val current = state) {
         ReaderUiState.Idle,
@@ -125,6 +147,7 @@ internal fun ReaderScreen(
                     settings = settings,
                     bookmarks = bookmarks,
                     outline = outline,
+                    search = search,
                     session = session,
                     onBack = onBack,
                     onPageChanged = onPageChanged,
@@ -134,6 +157,11 @@ internal fun ReaderScreen(
                     onSetKeepScreenOn = onSetKeepScreenOn,
                     onSetShowTabletThumbnailRail = onSetShowTabletThumbnailRail,
                     onPrint = onPrint,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onNextSearchHit = onNextSearchHit,
+                    onPreviousSearchHit = onPreviousSearchHit,
+                    onSelectSearchHit = onSelectSearchHit,
+                    onClearSearch = onClearSearch,
                 )
             }
         }
@@ -146,6 +174,7 @@ private fun ReadyReaderScreen(
     settings: ReaderSettings,
     bookmarks: List<PageBookmark>,
     outline: ReaderOutlineState,
+    search: ReaderSearchState,
     session: PdfDocumentSession,
     onBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
@@ -155,6 +184,11 @@ private fun ReadyReaderScreen(
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetShowTabletThumbnailRail: (Boolean) -> Unit,
     onPrint: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onNextSearchHit: () -> Unit,
+    onPreviousSearchHit: () -> Unit,
+    onSelectSearchHit: (Int) -> Unit,
+    onClearSearch: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val windowWidthDp = configuration.screenWidthDp
@@ -179,6 +213,58 @@ private fun ReadyReaderScreen(
     var jumpDialogOpen by remember { mutableStateOf(false) }
     var outlineSheetOpen by remember { mutableStateOf(false) }
     var bookmarksSheetOpen by remember { mutableStateOf(false) }
+    var searchSheetOpen by remember { mutableStateOf(false) }
+    var selection by remember(session) { mutableStateOf<ReaderSelectionState?>(null) }
+
+    val context = LocalContext.current
+    val clipboardManager = remember(context) {
+        context.getSystemService(ClipboardManager::class.java)
+    }
+    val currentSearchHit = search.currentHit
+    LaunchedEffect(currentSearchHit?.id) {
+        currentSearchHit?.let { hit ->
+            viewportState.jumpToPage(hit.pageIndex, animate = true)
+        }
+    }
+
+    LaunchedEffect(viewportState.currentPage) {
+        if (selection?.pageIndex != viewportState.currentPage) {
+            selection = null
+        }
+    }
+
+    LaunchedEffect(selection?.pageIndex, selection?.start, selection?.end) {
+        val current = selection ?: return@LaunchedEffect
+        delay(90)
+        val result = runCatching {
+            session.selectText(current.pageIndex, current.start, current.end)
+        }.getOrNull()
+        val latest = selection
+        if (latest != null &&
+            latest.pageIndex == current.pageIndex &&
+            latest.start == current.start &&
+            latest.end == current.end
+        ) {
+            selection = current.copy(
+                text = result?.text.orEmpty(),
+                bounds = result?.bounds.orEmpty(),
+            )
+        }
+    }
+
+    val onLinkTarget: (PdfLinkTarget) -> Unit = { target ->
+        when (target) {
+            is PdfLinkTarget.Internal -> {
+                scope.launch { viewportState.jumpToPage(target.pageIndex) }
+            }
+
+            is PdfLinkTarget.External -> {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target.uri)))
+                }
+            }
+        }
+    }
     val isBookmarked = bookmarks.any { it.pageIndex == viewportState.currentPage }
 
     val view = LocalView.current
@@ -198,6 +284,11 @@ private fun ReadyReaderScreen(
             isBookmarked = isBookmarked,
             onBack = onBack,
             onToggleBookmark = { onToggleBookmarkAt(viewportState.currentPage) },
+            onSearchClick = if (state.capabilities.textSearch) {
+                { searchSheetOpen = true }
+            } else {
+                null
+            },
             onMenuClick = { menuOpen = true },
             menuContent = {
                 ReaderOverflowMenu(
@@ -280,6 +371,40 @@ private fun ReadyReaderScreen(
                             zoom = continuousZoom,
                             onZoomChange = { continuousZoom = it },
                             invertPageColors = settings.invertPageColors,
+                            searchHits = search.hits,
+                            currentSearchHitId = search.currentHit?.id,
+                            selection = selection,
+                            textSelectionEnabled = state.capabilities.textSelection,
+                            linksEnabled = state.capabilities.links,
+                            onStartSelection = { pageIndex, point ->
+                                val pageSize = state.info.pageSize(pageIndex)
+                                val startX = if (pageSize != null) {
+                                    (point.x - 40f).coerceAtLeast(0f)
+                                } else {
+                                    point.x
+                                }
+                                val endX = if (pageSize != null) {
+                                    (point.x + 40f).coerceAtMost(pageSize.widthPoints)
+                                } else {
+                                    point.x
+                                }
+                                selection = ReaderSelectionState(
+                                    pageIndex = pageIndex,
+                                    start = PagePoint(startX, point.y),
+                                    end = PagePoint(endX, point.y),
+                                )
+                            },
+                            onMoveSelectionHandle = { handle, point ->
+                                selection = selection?.let { current ->
+                                    if (handle == SelectionHandle.START) {
+                                        current.copy(start = point)
+                                    } else {
+                                        current.copy(end = point)
+                                    }
+                                }
+                            },
+                            onClearSelection = { selection = null },
+                            onLinkTarget = onLinkTarget,
                         )
 
                         ReaderMode.PAGED -> PagedPdfViewer(
@@ -287,6 +412,40 @@ private fun ReadyReaderScreen(
                             info = state.info,
                             viewportState = viewportState,
                             invertPageColors = settings.invertPageColors,
+                            searchHits = search.hits,
+                            currentSearchHitId = search.currentHit?.id,
+                            selection = selection,
+                            textSelectionEnabled = state.capabilities.textSelection,
+                            linksEnabled = state.capabilities.links,
+                            onStartSelection = { pageIndex, point ->
+                                val pageSize = state.info.pageSize(pageIndex)
+                                val startX = if (pageSize != null) {
+                                    (point.x - 40f).coerceAtLeast(0f)
+                                } else {
+                                    point.x
+                                }
+                                val endX = if (pageSize != null) {
+                                    (point.x + 40f).coerceAtMost(pageSize.widthPoints)
+                                } else {
+                                    point.x
+                                }
+                                selection = ReaderSelectionState(
+                                    pageIndex = pageIndex,
+                                    start = PagePoint(startX, point.y),
+                                    end = PagePoint(endX, point.y),
+                                )
+                            },
+                            onMoveSelectionHandle = { handle, point ->
+                                selection = selection?.let { current ->
+                                    if (handle == SelectionHandle.START) {
+                                        current.copy(start = point)
+                                    } else {
+                                        current.copy(end = point)
+                                    }
+                                }
+                            },
+                            onClearSelection = { selection = null },
+                            onLinkTarget = onLinkTarget,
                         )
                     }
 
@@ -299,6 +458,42 @@ private fun ReadyReaderScreen(
                             .navigationBarsPadding()
                             .padding(bottom = 14.dp),
                     )
+
+                    selection?.let { currentSelection ->
+                        SelectionToolbar(
+                            hasText = currentSelection.text.isNotBlank(),
+                            onCopy = {
+                                val text = currentSelection.text
+                                if (text.isNotBlank()) {
+                                    clipboardManager?.setPrimaryClip(
+                                        ClipData.newPlainText("ReadPDF", text),
+                                    )
+                                    Toast.makeText(
+                                        context,
+                                        R.string.reader_copied,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    selection = null
+                                }
+                            },
+                            onSelectAll = {
+                                val pageSize = state.info.pageSize(currentSelection.pageIndex)
+                                if (pageSize != null) {
+                                    selection = currentSelection.copy(
+                                        start = PagePoint(0f, 0f),
+                                        end = PagePoint(
+                                            pageSize.widthPoints,
+                                            pageSize.heightPoints,
+                                        ),
+                                    )
+                                }
+                            },
+                            onDone = { selection = null },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp),
+                        )
+                    }
                 }
             }
         }
@@ -338,6 +533,20 @@ private fun ReadyReaderScreen(
             onRemoveBookmark = { pageIndex -> onToggleBookmarkAt(pageIndex) },
         )
     }
+
+    if (searchSheetOpen) {
+        ReaderSearchSheet(
+            search = search,
+            onQueryChange = onSearchQueryChange,
+            onNext = onNextSearchHit,
+            onPrevious = onPreviousSearchHit,
+            onSelectHit = onSelectSearchHit,
+            onDismiss = {
+                searchSheetOpen = false
+                onClearSearch()
+            },
+        )
+    }
 }
 
 @Composable
@@ -347,6 +556,7 @@ private fun ReaderTopBar(
     isBookmarked: Boolean,
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onSearchClick: (() -> Unit)?,
     onMenuClick: () -> Unit,
     menuContent: @Composable () -> Unit,
 ) {
@@ -385,6 +595,14 @@ private fun ReaderTopBar(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (onSearchClick != null) {
+                IconButton(onClick = onSearchClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = stringResource(R.string.reader_search),
+                    )
+                }
             }
             IconButton(onClick = onToggleBookmark) {
                 Icon(
@@ -900,7 +1118,7 @@ private fun OutlineRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = row.entry.title,
+            text = row.entry.title.ifBlank { stringResource(R.string.reader_untitled) },
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) {
                 MaterialTheme.colorScheme.onSurface
@@ -995,4 +1213,232 @@ private fun SheetMessage(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
     )
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderSearchSheet(
+    search: ReaderSearchState,
+    onQueryChange: (String) -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSelectHit: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.reader_search),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = search.query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.reader_search_hint)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = null,
+                    )
+                },
+                trailingIcon = {
+                    if (search.query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.reader_clear_search),
+                            )
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = { keyboard?.hide() },
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .testTag("reader_search_field"),
+            )
+            Spacer(Modifier.height(10.dp))
+
+            if (search.query.isBlank()) {
+                SheetMessage(text = stringResource(R.string.reader_search_prompt))
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        when {
+                            search.isSearching -> Text(
+                                text = stringResource(
+                                    R.string.reader_search_progress,
+                                    search.searchedPageCount,
+                                    search.totalPageCount,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            search.hits.isNotEmpty() -> Text(
+                                text = pluralStringResource(
+                                    R.plurals.reader_search_matches,
+                                    search.hits.size,
+                                    search.hits.size,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            else -> Text(
+                                text = stringResource(R.string.reader_search_no_results),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (search.hits.isNotEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.reader_search_position,
+                                    search.currentHitIndex + 1,
+                                    search.hits.size,
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = onPrevious,
+                        enabled = search.hits.isNotEmpty(),
+                    ) {
+                        Text(stringResource(R.string.reader_previous))
+                    }
+                    TextButton(
+                        onClick = onNext,
+                        enabled = search.hits.isNotEmpty(),
+                    ) {
+                        Text(stringResource(R.string.reader_next))
+                    }
+                }
+
+                if (search.isSearching) {
+                    LinearProgressIndicator(
+                        progress = {
+                            if (search.totalPageCount == 0) {
+                                0f
+                            } else {
+                                search.searchedPageCount.toFloat() / search.totalPageCount
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                    )
+                }
+
+                if (search.hits.isNotEmpty()) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp)
+                            .testTag("reader_search_results"),
+                    ) {
+                        items(search.hits.size) { index ->
+                            val hit = search.hits[index]
+                            val selected = index == search.currentHitIndex
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            androidx.compose.ui.graphics.Color.Transparent
+                                        },
+                                    )
+                                    .clickable { onSelectHit(index) }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.reader_search_result_page,
+                                        hit.pageIndex + 1,
+                                    ),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = (hit.occurrenceOnPage + 1).toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+
+@Composable
+private fun SelectionToolbar(
+    hasText: Boolean,
+    onCopy: () -> Unit,
+    onSelectAll: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.testTag("reader_selection_toolbar"),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = onCopy,
+                enabled = hasText,
+                modifier = Modifier.testTag("reader_selection_copy"),
+            ) {
+                Text(stringResource(R.string.reader_copy))
+            }
+            TextButton(
+                onClick = onSelectAll,
+                modifier = Modifier.testTag("reader_selection_all"),
+            ) {
+                Text(stringResource(R.string.reader_select_all))
+            }
+            TextButton(
+                onClick = onDone,
+                modifier = Modifier.testTag("reader_selection_done"),
+            ) {
+                Text(stringResource(R.string.reader_done))
+            }
+        }
+    }
 }

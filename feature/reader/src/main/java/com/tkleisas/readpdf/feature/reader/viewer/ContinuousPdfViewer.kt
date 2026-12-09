@@ -1,11 +1,11 @@
 package com.tkleisas.readpdf.feature.reader.viewer
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,19 +42,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentInfo
+import com.tkleisas.readpdf.core.pdf.document.PdfLink
+import com.tkleisas.readpdf.core.pdf.document.PdfLinkTarget
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentSession
 import com.tkleisas.readpdf.core.pdf.geometry.PageViewportGeometry
+import com.tkleisas.readpdf.core.pdf.geometry.PagePoint
 import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
+import com.tkleisas.readpdf.feature.reader.R
+import com.tkleisas.readpdf.feature.reader.ReaderSelectionState
+import com.tkleisas.readpdf.feature.reader.SearchHit
+import com.tkleisas.readpdf.feature.reader.SelectionHandle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
 
@@ -67,6 +80,15 @@ fun ContinuousPdfViewer(
     zoom: Float,
     onZoomChange: (Float) -> Unit,
     invertPageColors: Boolean,
+    searchHits: List<SearchHit> = emptyList(),
+    currentSearchHitId: Long? = null,
+    selection: ReaderSelectionState? = null,
+    textSelectionEnabled: Boolean = false,
+    linksEnabled: Boolean = false,
+    onStartSelection: (Int, PagePoint) -> Unit = { _, _ -> },
+    onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit = { _, _ -> },
+    onClearSelection: () -> Unit = {},
+    onLinkTarget: (PdfLinkTarget) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -124,20 +146,11 @@ fun ContinuousPdfViewer(
             }
         }
 
-        val doubleTapModifier = Modifier.pointerInput(viewportWidthPx) {
-            detectTapGestures(
-                onDoubleTap = {
-                    onZoomChange(PageViewportGeometry.doubleTapZoom(latestZoom))
-                },
-            )
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
                 .background(ReaderColors.PageArea)
-                .then(doubleTapModifier)
                 .then(pinchModifier),
         ) {
             Box(
@@ -166,6 +179,18 @@ fun ContinuousPdfViewer(
                             displayWidthPx = contentWidthPx.roundToInt(),
                             budget = budget,
                             colorFilter = colorFilter,
+                            searchHits = searchHits.filter { it.pageIndex == pageIndex },
+                            currentSearchHitId = currentSearchHitId,
+                            selection = selection?.takeIf { it.pageIndex == pageIndex },
+                            textSelectionEnabled = textSelectionEnabled,
+                            linksEnabled = linksEnabled,
+                            onDoubleTap = {
+                                onZoomChange(PageViewportGeometry.doubleTapZoom(latestZoom))
+                            },
+                            onStartSelection = { point -> onStartSelection(pageIndex, point) },
+                            onMoveSelectionHandle = onMoveSelectionHandle,
+                            onClearSelection = onClearSelection,
+                            onLinkTarget = onLinkTarget,
                         )
                     }
                 }
@@ -183,6 +208,16 @@ private fun ContinuousPage(
     displayWidthPx: Int,
     budget: RenderBudget,
     colorFilter: ColorFilter?,
+    searchHits: List<SearchHit>,
+    currentSearchHitId: Long?,
+    selection: ReaderSelectionState?,
+    textSelectionEnabled: Boolean,
+    linksEnabled: Boolean,
+    onDoubleTap: () -> Unit,
+    onStartSelection: (PagePoint) -> Unit,
+    onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit,
+    onClearSelection: () -> Unit,
+    onLinkTarget: (PdfLinkTarget) -> Unit,
 ) {
     val image = rememberPdfPageImage(
         session = session,
@@ -191,7 +226,27 @@ private fun ContinuousPage(
         displayWidthPx = displayWidthPx,
         budget = budget,
     )
-    val description = "Page ${pageIndex + 1} of $pageCount"
+    val description = stringResource(R.string.reader_page_description, pageIndex + 1, pageCount)
+    val scale = displayWidthPx.toFloat() / pageSize.widthPoints
+    val displayHeightPx = displayWidthPx / pageSize.aspectRatio
+    val coordinates = PageInteractionCoordinates(
+        pageToLocal = { point -> Offset(point.x * scale, point.y * scale) },
+        localToPage = { offset -> PagePoint(offset.x / scale, offset.y / scale) },
+        containsLocal = { offset ->
+            offset.x in 0f..displayWidthPx.toFloat() &&
+                offset.y in 0f..displayHeightPx
+        },
+    )
+    var links by remember(session, pageIndex, linksEnabled) {
+        mutableStateOf(emptyList<PdfLink>())
+    }
+    LaunchedEffect(session, pageIndex, linksEnabled) {
+        links = if (linksEnabled) {
+            runCatching { session.pageLinks(pageIndex) }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -217,6 +272,56 @@ private fun ContinuousPage(
                 inverted = colorFilter != null,
             )
         }
+
+        if (searchHits.isNotEmpty()) {
+            SearchHighlightOverlay(
+                pageSize = pageSize,
+                searchHits = searchHits,
+                currentSearchHitId = currentSearchHitId,
+            )
+        }
+
+        PageInteractionLayer(
+            pageSize = pageSize,
+            coordinates = coordinates,
+            gestureKey = displayWidthPx,
+            selection = selection,
+            selectionEnabled = textSelectionEnabled,
+            linksEnabled = linksEnabled,
+            links = links,
+            onDoubleTap = onDoubleTap,
+            onStartSelection = onStartSelection,
+            onMoveSelectionHandle = onMoveSelectionHandle,
+            onClearSelection = onClearSelection,
+            onLinkTarget = onLinkTarget,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Composable
+private fun SearchHighlightOverlay(
+    pageSize: PdfPageSize,
+    searchHits: List<SearchHit>,
+    currentSearchHitId: Long?,
+) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val scale = size.width / pageSize.widthPoints
+        val ordered = searchHits.sortedBy { it.id == currentSearchHitId }
+        ordered.forEach { hit ->
+            val color = if (hit.id == currentSearchHitId) {
+                ReaderColors.CurrentSearchHighlight
+            } else {
+                ReaderColors.SearchHighlight
+            }
+            hit.bounds.forEach { rect ->
+                drawRect(
+                    color = color,
+                    topLeft = Offset(rect.left * scale, rect.top * scale),
+                    size = Size(rect.width * scale, rect.height * scale),
+                )
+            }
+        }
     }
 }
 
@@ -240,7 +345,7 @@ private fun PagePlaceholder(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Page ${pageIndex + 1}",
+                text = stringResource(R.string.reader_page_loading, pageIndex + 1),
                 color = if (inverted) Color.White else Color(0xFF66706B),
                 style = MaterialTheme.typography.bodySmall,
             )

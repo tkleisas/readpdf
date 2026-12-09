@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">ReadPDF</string>
+    <string name="library_subtitle">Τα PDF σας, μόνο σε αυτή τη συσκευή</string>
+    <string name="library_recent">Πρόσφατα</string>
+    <string name="library_open_pdf">Άνοιγμα PDF</string>
+    <string name="library_empty_title">Δεν υπάρχουν PDF ακόμη</string>
+    <string name="library_empty_body">Ανοίξτε ένα PDF από τη συσκευή σας. Όλα παραμένουν σε αυτή τη συσκευή.</string>
+    <string name="library_more_actions">Περισσότερες ενέργειες για %1$s</string>
+    <string name="library_remove">Αφαίρεση</string>
+    <string name="library_open_document">Άνοιγμα %1$s</string>
+    <string name="library_last_opened">Τελευταίο άνοιγμα: %1$s</string>
+    <string name="library_page_of">Σελίδα %1$d από %2$d</string>
+    <string name="library_unknown_pages">Έγγραφο PDF</string>
+    <string name="library_one_page">1 σελίδα</string>
+    <string name="library_page_progress">Πρόοδος ανάγνωσης</string>
+    <plurals name="library_pages">
+        <item quantity="one">%d σελίδα</item>
+        <item quantity="other">%d σελίδες</item>
+    </plurals>
+</resources>

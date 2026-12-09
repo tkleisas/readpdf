@@ -6,6 +6,8 @@ import com.tkleisas.readpdf.core.pdf.document.PdfDocumentInfo
 import com.tkleisas.readpdf.core.pdf.document.PdfOpenException
 import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
 import com.tkleisas.readpdf.core.pdf.outline.OutlineResult
+import com.tkleisas.readpdf.core.pdf.document.TextMatch
+import com.tkleisas.readpdf.core.pdf.geometry.PageRect
 import com.tkleisas.readpdf.core.pdf.geometry.PdfPageSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -296,6 +298,107 @@ class ReaderViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ReaderOutlineState.Unavailable, viewModel.outline.value)
+    }
+
+    @Test
+    fun `search is debounced and aggregates results page by page`() = runTest(dispatcher) {
+        val session = FakePdfSession(threePageInfo())
+        session.searchResults = mapOf(
+            0 to listOf(TextMatch(listOf(PageRect(10f, 10f, 20f, 20f))), TextMatch(listOf(PageRect(30f, 30f, 40f, 40f)))),
+            1 to listOf(TextMatch(listOf(PageRect(5f, 5f, 15f, 15f)))),
+        )
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        viewModel.setSearchQuery("needle")
+        advanceTimeBy(299)
+        runCurrent()
+        assertTrue(session.searchCalls.isEmpty())
+
+        advanceTimeBy(1)
+        advanceUntilIdle()
+
+        val search = viewModel.search.value
+        assertEquals(3, search.hits.size)
+        assertEquals(0, search.currentHit?.pageIndex)
+        assertEquals(3, search.searchedPageCount)
+        assertFalse(search.isSearching)
+        assertEquals(listOf(0, 1, 2), session.searchCalls.map { it.first })
+    }
+
+    @Test
+    fun `search navigation wraps and selection updates the current hit`() = runTest(dispatcher) {
+        val session = FakePdfSession(threePageInfo())
+        session.searchResults = mapOf(
+            0 to listOf(TextMatch(listOf(PageRect(1f, 1f, 2f, 2f)))),
+            2 to listOf(TextMatch(listOf(PageRect(3f, 3f, 4f, 4f)))),
+        )
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        viewModel.setSearchQuery("x")
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.search.value.currentHitIndex)
+        viewModel.nextSearchHit()
+        assertEquals(1, viewModel.search.value.currentHitIndex)
+        viewModel.nextSearchHit()
+        assertEquals(0, viewModel.search.value.currentHitIndex)
+        viewModel.previousSearchHit()
+        assertEquals(1, viewModel.search.value.currentHitIndex)
+        viewModel.selectSearchHit(0)
+        assertEquals(0, viewModel.search.value.currentHitIndex)
+    }
+
+    @Test
+    fun `clearing a query removes highlights`() = runTest(dispatcher) {
+        val session = FakePdfSession(threePageInfo())
+        session.searchResults = mapOf(0 to listOf(TextMatch(listOf(PageRect(1f, 1f, 2f, 2f)))))
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        viewModel.setSearchQuery("x")
+        advanceUntilIdle()
+        assertTrue(viewModel.search.value.hits.isNotEmpty())
+
+        viewModel.setSearchQuery("")
+        advanceUntilIdle()
+
+        assertEquals(ReaderSearchState(), viewModel.search.value)
+    }
+
+    @Test
+    fun `search is unavailable on legacy backends`() = runTest(dispatcher) {
+        val session = FakePdfSession(
+            info = threePageInfo(),
+            capabilities = com.tkleisas.readpdf.core.pdf.document.PdfCapabilities.legacy(),
+        )
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+
+        viewModel.setSearchQuery("needle")
+        advanceUntilIdle()
+
+        assertTrue(session.searchCalls.isEmpty())
+        assertTrue(viewModel.search.value.hits.isEmpty())
+    }
+
+    @Test
+    fun `closing the document clears search state`() = runTest(dispatcher) {
+        val session = FakePdfSession(threePageInfo())
+        session.searchResults = mapOf(0 to listOf(TextMatch(listOf(PageRect(1f, 1f, 2f, 2f)))))
+        sessionFactory.enqueueSession(session)
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        viewModel.setSearchQuery("x")
+        advanceUntilIdle()
+
+        viewModel.closeDocument()
+        advanceUntilIdle()
+
+        assertEquals(ReaderSearchState(), viewModel.search.value)
     }
 
     @Test

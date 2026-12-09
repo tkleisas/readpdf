@@ -226,6 +226,11 @@ private fun RecentDocumentCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val openDescription = stringResource(R.string.library_open_document, document.displayName)
+    val moreActionsDescription = stringResource(
+        R.string.library_more_actions,
+        document.displayName,
+    )
+    val progressDescription = stringResource(R.string.library_page_progress)
     val pageLabel = pageLabel(document)
 
     Card(
@@ -295,7 +300,7 @@ private fun RecentDocumentCard(
                             .height(3.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .semantics {
-                                contentDescription = "Reading progress"
+                                contentDescription = progressDescription
                             },
                     )
                 }
@@ -305,7 +310,7 @@ private fun RecentDocumentCard(
                 IconButton(
                     onClick = { menuExpanded = true },
                     modifier = Modifier.semantics {
-                        contentDescription = "More actions for ${document.displayName}"
+                        contentDescription = moreActionsDescription
                     },
                 ) {
                     Icon(Icons.Default.MoreVert, contentDescription = null)

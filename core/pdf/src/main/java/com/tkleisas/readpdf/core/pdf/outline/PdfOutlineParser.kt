@@ -150,9 +150,9 @@ internal class PdfOutlineParser(
         val value = resolver.resolve(titleObject)
         val bytes = when (value) {
             is PdfString -> value.bytes
-            else -> return "Untitled"
+            else -> return ""
         }
-        return PdfTextDecoder.decode(bytes).ifBlank { "Untitled" }
+        return PdfTextDecoder.decode(bytes)
     }
 
     private fun containsAscii(bytes: ByteArray, text: String): Boolean {
