@@ -3,14 +3,18 @@ package com.tkleisas.readpdf.feature.reader
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tkleisas.readpdf.core.pdf.printing.PdfPrinter
 
 @Composable
 fun ReaderRoute(
     uri: String,
     dependencies: ReaderDependencies,
+    printer: PdfPrinter,
     onBack: () -> Unit,
 ) {
     val viewModel: ReaderViewModel = viewModel(
@@ -30,6 +34,15 @@ fun ReaderRoute(
         onBack()
     }
 
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val onPrint = {
+        val request = viewModel.printRequest()
+        if (request != null && activity != null) {
+            printer.print(activity, request)
+        }
+    }
+
     BackHandler(onBack = closeReader)
 
     ReaderScreen(
@@ -47,5 +60,6 @@ fun ReaderRoute(
         onSetInvertPageColors = viewModel::setInvertPageColors,
         onSetKeepScreenOn = viewModel::setKeepScreenOn,
         onSetShowTabletThumbnailRail = viewModel::setShowTabletThumbnailRail,
+        onPrint = onPrint,
     )
 }

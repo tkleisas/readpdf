@@ -10,6 +10,7 @@ import com.tkleisas.readpdf.core.data.model.ReaderMode
 import com.tkleisas.readpdf.core.data.model.ReaderSettings
 import com.tkleisas.readpdf.core.pdf.document.PdfDocumentSession
 import com.tkleisas.readpdf.core.pdf.document.PdfOpenException
+import com.tkleisas.readpdf.core.pdf.printing.PrintRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -57,6 +58,7 @@ class ReaderViewModel(
         private set
 
     private var loadedUri: String? = null
+    private var documentPassword: String? = null
     private var pendingUri: String? = null
     private var loadJob: Job? = null
     private var progressJob: Job? = null
@@ -126,6 +128,17 @@ class ReaderViewModel(
 
     fun setShowTabletThumbnailRail(enabled: Boolean) {
         viewModelScope.launch { dependencies.settings.setShowTabletThumbnailRail(enabled) }
+    }
+
+    fun printRequest(): PrintRequest? {
+        val ready = _uiState.value as? ReaderUiState.Ready ?: return null
+        if (ready.info.pageCount <= 0) return null
+        return PrintRequest(
+            uri = ready.uri,
+            displayName = ready.displayName,
+            pageCount = ready.info.pageCount,
+            password = documentPassword,
+        )
     }
 
     fun closeDocument() {
@@ -221,6 +234,7 @@ class ReaderViewModel(
         detachSession()
         currentSession = session
         loadedUri = uri
+        documentPassword = password
         pendingUri = null
         activeUri.value = uri
 
@@ -325,6 +339,7 @@ class ReaderViewModel(
         currentSession?.close()
         currentSession = null
         loadedUri = null
+        documentPassword = null
     }
 
     companion object {

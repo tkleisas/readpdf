@@ -9,6 +9,7 @@ import com.tkleisas.readpdf.core.data.settings.DataStoreReaderSettingsRepository
 import com.tkleisas.readpdf.core.data.storage.createReadPdfStorages
 import com.tkleisas.readpdf.core.pdf.outline.ContentResolverPdfOutlineReader
 import com.tkleisas.readpdf.core.pdf.platform.PlatformPdfSessionFactory
+import com.tkleisas.readpdf.core.pdf.printing.PdfPrinter
 import com.tkleisas.readpdf.feature.library.LibraryDependencies
 import com.tkleisas.readpdf.feature.reader.ReaderDependencies
 
@@ -29,6 +30,7 @@ class AppGraph(context: Context) {
     val sessionFactory = PlatformPdfSessionFactory(appContext)
     val metadataReader = ContentResolverDocumentMetadataReader(appContext)
     val outlineReader = ContentResolverPdfOutlineReader(appContext)
+    val pdfPrinter = PdfPrinter(appContext, sessionFactory)
     val permissions = ContentResolverDocumentPermissionManager(appContext)
 
     val readerDependencies = ReaderDependencies(

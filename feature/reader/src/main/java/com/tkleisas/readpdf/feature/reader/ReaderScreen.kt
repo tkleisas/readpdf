@@ -97,6 +97,7 @@ internal fun ReaderScreen(
     onSetInvertPageColors: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetShowTabletThumbnailRail: (Boolean) -> Unit,
+    onPrint: () -> Unit,
 ) {
     when (val current = state) {
         ReaderUiState.Idle,
@@ -132,6 +133,7 @@ internal fun ReaderScreen(
                     onSetInvertPageColors = onSetInvertPageColors,
                     onSetKeepScreenOn = onSetKeepScreenOn,
                     onSetShowTabletThumbnailRail = onSetShowTabletThumbnailRail,
+                    onPrint = onPrint,
                 )
             }
         }
@@ -152,6 +154,7 @@ private fun ReadyReaderScreen(
     onSetInvertPageColors: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetShowTabletThumbnailRail: (Boolean) -> Unit,
+    onPrint: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val windowWidthDp = configuration.screenWidthDp
@@ -213,6 +216,10 @@ private fun ReadyReaderScreen(
                     onShowBookmarks = {
                         menuOpen = false
                         bookmarksSheetOpen = true
+                    },
+                    onPrint = {
+                        menuOpen = false
+                        onPrint()
                     },
                     onSetReaderMode = { mode ->
                         menuOpen = false
@@ -419,6 +426,7 @@ private fun ReaderOverflowMenu(
     onJumpToPage: () -> Unit,
     onShowOutline: () -> Unit,
     onShowBookmarks: () -> Unit,
+    onPrint: () -> Unit,
     onSetReaderMode: (ReaderMode) -> Unit,
     onSetInvertPages: () -> Unit,
     onSetKeepScreenOn: () -> Unit,
@@ -439,6 +447,10 @@ private fun ReaderOverflowMenu(
         DropdownMenuItem(
             text = { Text(stringResource(R.string.reader_bookmarks)) },
             onClick = onShowBookmarks,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.reader_print)) },
+            onClick = onPrint,
         )
         if (isTablet) {
             DropdownMenuItem(

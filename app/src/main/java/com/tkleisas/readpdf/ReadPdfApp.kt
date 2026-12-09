@@ -42,6 +42,7 @@ fun ReadPdfApp(
         ReaderRoute(
             uri = currentUri,
             dependencies = graph.readerDependencies,
+            printer = graph.pdfPrinter,
             onBack = mainViewModel::closeDocument,
         )
     }

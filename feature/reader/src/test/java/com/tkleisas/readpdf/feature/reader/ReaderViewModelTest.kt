@@ -299,6 +299,36 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `print request carries the password used to open the document`() = runTest(dispatcher) {
+        sessionFactory.enqueueFailure(PdfOpenException.PasswordRequired())
+        viewModel.open("content://secret")
+        advanceUntilIdle()
+
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.submitPassword("secret")
+        advanceUntilIdle()
+
+        val request = viewModel.printRequest()
+        assertEquals("content://secret", request?.uri)
+        assertEquals("Document.pdf", request?.displayName)
+        assertEquals(3, request?.pageCount)
+        assertEquals("secret", request?.password)
+    }
+
+    @Test
+    fun `print request is null before a document is ready and after closing`() = runTest(dispatcher) {
+        assertEquals(null, viewModel.printRequest())
+
+        sessionFactory.enqueueSession(FakePdfSession(threePageInfo()))
+        viewModel.open("content://doc")
+        advanceUntilIdle()
+        assertEquals("content://doc", viewModel.printRequest()?.uri)
+
+        viewModel.closeDocument()
+        assertEquals(null, viewModel.printRequest())
+    }
+
+    @Test
     fun `reader settings are exposed and updates are delegated`() = runTest(dispatcher) {
         advanceUntilIdle()
         assertEquals(ReaderMode.CONTINUOUS, viewModel.settings.value.readerMode)
