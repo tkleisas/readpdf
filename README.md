@@ -1,7 +1,7 @@
 # ReadPDF
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.1-green.svg)](CHANGELOG.md)
 
 A focused, local-first PDF reader for Android phones and tablets.
 Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf)

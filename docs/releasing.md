@@ -16,6 +16,7 @@ separate, monotonically increasing integer used by Android and Google Play.
 | Release | versionName | versionCode | Git tag |
 |---|---|---|---|
 | First release | `0.1.0` | `1` | `v0.1.0` |
+| Zoom/pan fix | `0.1.1` | `2` | `v0.1.1` |
 
 ## Release checklist
 

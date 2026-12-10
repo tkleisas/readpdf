@@ -4,6 +4,16 @@ All notable changes to ReadPDF are documented here.
 The project follows [Semantic Versioning](https://semver.org/) with Git tags of
 the form `vMAJOR.MINOR.PATCH`.
 
+## [0.1.1] - 2026-12-10
+
+### Fixed
+
+- Zoom now anchors around the pinch centroid or double-tap point instead of keeping
+  the page's left edge fixed.
+- Horizontal panning works after zooming, including two-finger panning during a
+  pinch gesture.
+- Paged-mode double-tap zoom anchors around the tapped point.
+
 ## [0.1.0] - 2026-12-10
 
 Initial public release.
@@ -25,4 +35,5 @@ Initial public release.
 - Focused in-house PDF outline parser for classic and modern PDF structures
 - GPL-3.0-only licensing and About screen with version and credits
 
+[0.1.1]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.1
 [0.1.0]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.0

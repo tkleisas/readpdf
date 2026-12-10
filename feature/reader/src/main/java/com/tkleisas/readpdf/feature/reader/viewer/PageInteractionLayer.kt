@@ -45,7 +45,7 @@ internal fun PageInteractionLayer(
     selectionEnabled: Boolean,
     linksEnabled: Boolean,
     links: List<PdfLink>,
-    onDoubleTap: () -> Unit,
+    onDoubleTap: (Offset) -> Unit,
     onStartSelection: (PagePoint) -> Unit,
     onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit,
     onClearSelection: () -> Unit,
@@ -75,7 +75,7 @@ internal fun PageInteractionLayer(
             },
             onDoubleTap = { offset ->
                 if (coordinates.containsLocal(offset)) {
-                    onDoubleTap()
+                    onDoubleTap(offset)
                 }
             },
             onLongPress = { offset ->

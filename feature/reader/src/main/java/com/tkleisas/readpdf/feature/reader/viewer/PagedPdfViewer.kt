@@ -382,13 +382,43 @@ private fun PagedPage(
                 selectionEnabled = textSelectionEnabled,
                 linksEnabled = linksEnabled,
                 links = links,
-                onDoubleTap = {
+                onDoubleTap = { tapOffset ->
                     if (latestZoom > 1.001f) {
                         zoom = 1f
                         pan = Offset.Zero
                     } else {
-                        zoom = PageViewportGeometry.DOUBLE_TAP_ZOOM
-                        pan = Offset.Zero
+                        val oldLayout = layout
+                        val fractionX = if (oldLayout.widthPx > 0f) {
+                            ((tapOffset.x - oldLayout.leftPx) / oldLayout.widthPx)
+                                .coerceIn(0f, 1f)
+                        } else {
+                            0.5f
+                        }
+                        val fractionY = if (oldLayout.heightPx > 0f) {
+                            ((tapOffset.y - oldLayout.topPx) / oldLayout.heightPx)
+                                .coerceIn(0f, 1f)
+                        } else {
+                            0.5f
+                        }
+                        val nextZoom = PageViewportGeometry.DOUBLE_TAP_ZOOM
+                        val noPanLayout = PagedPageLayout.calculate(
+                            pageSize = pageSize,
+                            viewportWidthPx = viewportWidthPx,
+                            viewportHeightPx = viewportHeightPx,
+                            zoom = nextZoom,
+                            horizontalPaddingPx = paddingPx,
+                            verticalPaddingPx = paddingPx,
+                            fitMode = FitMode.PAGE,
+                            panX = 0f,
+                            panY = 0f,
+                        )
+                        zoom = nextZoom
+                        pan = Offset(
+                            x = tapOffset.x - fractionX * noPanLayout.widthPx -
+                                noPanLayout.leftPx,
+                            y = tapOffset.y - fractionY * noPanLayout.heightPx -
+                                noPanLayout.topPx,
+                        )
                     }
                 },
                 onStartSelection = onStartSelection,

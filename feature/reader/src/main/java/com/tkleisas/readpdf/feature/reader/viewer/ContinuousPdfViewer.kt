@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +68,7 @@ import com.tkleisas.readpdf.feature.reader.ReaderSelectionState
 import com.tkleisas.readpdf.feature.reader.SearchHit
 import com.tkleisas.readpdf.feature.reader.SelectionHandle
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val PageGap = 12.dp
@@ -104,6 +107,21 @@ fun ContinuousPdfViewer(
         val budget = rememberRenderBudget()
         val colorFilter = rememberPageColorFilter(invertPageColors)
         val latestZoom by rememberUpdatedState(zoom)
+        var zoomAnchor by remember { mutableStateOf<HorizontalZoomAnchor?>(null) }
+
+        LaunchedEffect(zoom, horizontalScroll.maxValue) {
+            val anchor = zoomAnchor ?: return@LaunchedEffect
+            val target = (
+                anchor.contentFraction * contentWidthPx - anchor.viewportX
+                ).coerceIn(
+                0f,
+                (contentWidthPx - viewportWidthPx).coerceAtLeast(0f),
+            )
+            horizontalScroll.scrollTo(target.roundToInt())
+            if (abs(horizontalScroll.value - target) < 1f) {
+                zoomAnchor = null
+            }
+        }
 
         DisposableEffect(viewportState, listState) {
             val unregister = viewportState.registerJumpHandler { page, fraction, animate ->
@@ -131,17 +149,33 @@ fun ContinuousPdfViewer(
         val pinchModifier = Modifier.pointerInput(viewportWidthPx) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val startZoom = latestZoom
-                var accumulated = 1f
+                var gestureZoom = latestZoom
 
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val pressedCount = event.changes.count { it.pressed }
-                    if (pressedCount >= 2) {
-                        accumulated *= event.calculateZoom()
-                        onZoomChange(
-                            PageViewportGeometry.clampZoom(startZoom * accumulated),
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.size >= 2) {
+                        val zoomChange = event.calculateZoom()
+                        val nextZoom = PageViewportGeometry.clampZoom(
+                            gestureZoom * zoomChange,
                         )
+                        val oldContentWidth = viewportWidthPx * gestureZoom
+                        val centroid = event.calculateCentroid(useCurrent = true)
+                        val fingerPan = event.calculatePan()
+                        if (gestureZoom > 1.001f && fingerPan.x != 0f) {
+                            horizontalScroll.dispatchRawDelta(-fingerPan.x)
+                        }
+                        if (oldContentWidth > 0f && centroid != Offset.Unspecified && nextZoom != gestureZoom) {
+                            val contentFraction = (
+                                (horizontalScroll.value + centroid.x) / oldContentWidth
+                                ).coerceIn(0f, 1f)
+                            zoomAnchor = HorizontalZoomAnchor(
+                                contentFraction = contentFraction,
+                                viewportX = centroid.x,
+                            )
+                        }
+                        gestureZoom = nextZoom
+                        onZoomChange(gestureZoom)
                         event.changes.forEach { change ->
                             if (change.pressed) change.consume()
                         }
@@ -160,7 +194,8 @@ fun ContinuousPdfViewer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .horizontalScroll(horizontalScroll),
+                    .horizontalScroll(horizontalScroll)
+                    .testTag("reader_continuous_horizontal_scroll"),
             ) {
                 LazyColumn(
                     state = listState,
@@ -188,8 +223,23 @@ fun ContinuousPdfViewer(
                             selection = selection?.takeIf { it.pageIndex == pageIndex },
                             textSelectionEnabled = textSelectionEnabled,
                             linksEnabled = linksEnabled,
-                            onDoubleTap = {
-                                onZoomChange(PageViewportGeometry.doubleTapZoom(latestZoom))
+                            onDoubleTap = { tapOffset ->
+                                val currentZoom = latestZoom
+                                val nextZoom = PageViewportGeometry.doubleTapZoom(currentZoom)
+                                val contentWidthPx = viewportWidthPx * currentZoom
+                                if (contentWidthPx > 0f) {
+                                    val contentFraction = (
+                                        tapOffset.x / contentWidthPx
+                                        ).coerceIn(0f, 1f)
+                                    val viewportX = (
+                                        tapOffset.x - horizontalScroll.value
+                                        ).coerceAtLeast(0f)
+                                    zoomAnchor = HorizontalZoomAnchor(
+                                        contentFraction = contentFraction,
+                                        viewportX = viewportX,
+                                    )
+                                }
+                                onZoomChange(nextZoom)
                             },
                             onStartSelection = { point -> onStartSelection(pageIndex, point) },
                             onMoveSelectionHandle = onMoveSelectionHandle,
@@ -217,7 +267,7 @@ private fun ContinuousPage(
     selection: ReaderSelectionState?,
     textSelectionEnabled: Boolean,
     linksEnabled: Boolean,
-    onDoubleTap: () -> Unit,
+    onDoubleTap: (Offset) -> Unit,
     onStartSelection: (PagePoint) -> Unit,
     onMoveSelectionHandle: (SelectionHandle, PagePoint) -> Unit,
     onClearSelection: () -> Unit,
@@ -356,3 +406,8 @@ private fun PagePlaceholder(
         }
     }
 }
+
+private data class HorizontalZoomAnchor(
+    val contentFraction: Float,
+    val viewportX: Float,
+)
