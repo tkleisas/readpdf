@@ -7,7 +7,9 @@
 - Version code: `4`
 - Min SDK: 29 (Android 10)
 - Target SDK: 36
-- Release artifact: `app/build/outputs/bundle/release/app-release.aab`
+- Build artifact: `app/build/outputs/bundle/release/app-release.aab`
+- Ready-to-upload AAB: `playstore/upload/readpdf-v0.1.3-release.aab`
+- Ready-to-upload R8 mapping: `playstore/upload/readpdf-v0.1.3-mapping.txt`
 - Signed with the local upload key from `~/.volna/keystore.properties`; never commit or upload the key itself.
 
 ## Store listing
@@ -82,25 +84,28 @@ AAB with bundletool 1.18.3:
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleRelease bundleRelease
 ./scripts/check_16kb.sh
+./scripts/prepare_play_upload.sh
 ```
 
 The release AAB and APK are R8-minified and resource-shrunk. Install the signed release APK on a device and verify recents, search, outline, selection, printing, and password flows before uploading.
 
-## Testing requirement for new personal accounts
+## Account status and track
 
-If ReadPDF is being published from a new personal Google Play developer account,
-Play requires a closed test with at least 12 testers for 14 consecutive days
-before production access is granted. Organization accounts may be exempt.
-Budget for this before announcing a launch date.
+ReadPDF is being published from an established Google Play developer account.
+Direct production rollout is planned. The closed-testing gate for new personal
+accounts (12 testers for 14 days) does not apply to this account.
 
-## Upload plan
+If Play Console unexpectedly blocks production access, use a closed test track
+first; otherwise keep the rollout staged so a bad build can be halted quickly.
 
-1. Enroll in Play App Signing and keep the upload key safe.
-2. Create the app in Play Console with package `com.tkleisas.readpdf`.
-3. Upload the signed AAB to Internal testing.
-4. Upload `app/build/outputs/mapping/release/mapping.txt` as the deobfuscation file.
-5. Complete Data safety, content rating, target audience, ads, and app access forms.
-6. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
-7. Run the pre-launch report and fix any device-specific issues.
-8. Run the required closed test (12 testers / 14 days for new personal accounts).
-9. Promote to production.
+## Production upload plan
+
+1. Confirm Play App Signing and keep the upload key safe.
+2. Create the app in Play Console with package `com.tkleisas.readpdf` if it does not exist.
+3. Run `./scripts/prepare_play_upload.sh` after the final release build.
+4. Upload `playstore/upload/readpdf-v0.1.3-release.aab` directly to Production.
+5. Upload `playstore/upload/readpdf-v0.1.3-mapping.txt` as the deobfuscation file.
+6. Complete Data safety, content rating, target audience, ads, and app access forms.
+7. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
+8. Review the release summary and start with a staged rollout (for example 20%).
+9. Monitor Android vitals, crash reports, and user feedback; increase the rollout when stable.

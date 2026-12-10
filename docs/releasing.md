@@ -55,9 +55,10 @@ different key.
 7. Create a GitHub release from the tag and copy the matching changelog section.
    Attach the signed release APK. The AAB is uploaded to Google Play, not
    attached to the public release.
-8. Upload `app/build/outputs/bundle/release/app-release.aab` and the R8 mapping
-   at `app/build/outputs/mapping/release/mapping.txt` to Play Console, complete
-   the data-safety and content-rating forms, and follow
+8. Run `./scripts/prepare_play_upload.sh`, then upload
+   `playstore/upload/readpdf-v<version>-release.aab` and the matching mapping
+   file directly to Play Console production. Complete the data-safety and
+   content-rating forms and follow
    [playstore/PLAY_CONSOLE.md](../playstore/PLAY_CONSOLE.md).
 
 The About screen reads the version from `BuildConfig`, so it always reflects the

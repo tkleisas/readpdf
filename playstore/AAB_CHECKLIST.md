@@ -12,14 +12,16 @@
 - [x] Privacy policy published
 - [x] Store icon, feature graphic, phone, 7-inch, and 10-inch screenshots generated
 - [ ] Play Console account and upload key registered (Console action)
-- [ ] Upload AAB to internal testing (Console action)
+- [ ] Upload AAB directly to production (Console action)
 - [ ] Upload the R8 mapping file for crash deobfuscation (Console action)
 - [ ] Complete Play Console data-safety and content-rating forms (Console action)
-- [ ] Run Play pre-launch report (Console action)
+- [ ] Review Android vitals/crash reports during staged rollout (Console action)
 
 ## Artifact paths
 
 - APK: `app/build/outputs/apk/release/app-release.apk`
-- AAB: `app/build/outputs/bundle/release/app-release.aab`
-- Checksums: `playstore/SHA256SUMS` (regenerate after the final release build
-  with `sha256sum`).
+- Build AAB: `app/build/outputs/bundle/release/app-release.aab`
+- Play upload AAB: `playstore/upload/readpdf-v0.1.3-release.aab`
+- Play upload mapping: `playstore/upload/readpdf-v0.1.3-mapping.txt`
+- Checksums: `playstore/SHA256SUMS` for the build outputs and
+  `playstore/upload/SHA256SUMS` for the named upload files.

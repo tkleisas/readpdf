@@ -90,8 +90,14 @@ verified for 16 KB page-size alignment.
 ## Store assets
 
 Play Store artwork, screenshots, listing copy, and the submission checklist live
-in [playstore/](playstore/). Regenerate the fictional demo documents and graphics
-with:
+in [playstore/](playstore/). After a release build, create the named Play upload
+AAB and mapping in `playstore/upload/` with:
+
+```bash
+./scripts/prepare_play_upload.sh
+```
+
+Regenerate the fictional demo documents and graphics with:
 
 ```bash
 python3 tools/generate_playstore_pdfs.py

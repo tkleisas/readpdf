@@ -14,3 +14,5 @@ keystore.properties
 *.p12
 __pycache__/
 *.pyc
+playstore/upload/
+*.aab
