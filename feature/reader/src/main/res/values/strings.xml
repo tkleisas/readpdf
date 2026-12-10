@@ -22,6 +22,7 @@
     <string name="reader_contents">Contents</string>
     <string name="reader_bookmarks">Bookmarks</string>
     <string name="reader_print">Print</string>
+    <string name="reader_about">About ReadPDF</string>
     <string name="reader_search">Search in document</string>
     <string name="reader_search_hint">Find text</string>
     <string name="reader_clear_search">Clear search</string>

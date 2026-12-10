@@ -194,6 +194,7 @@ internal fun ReaderOverflowMenu(
     onShowOutline: () -> Unit,
     onShowBookmarks: () -> Unit,
     onPrint: () -> Unit,
+    onShowAbout: () -> Unit,
     onSetReaderMode: (ReaderMode) -> Unit,
     onSetInvertPages: () -> Unit,
     onSetKeepScreenOn: () -> Unit,
@@ -255,6 +256,11 @@ internal fun ReaderOverflowMenu(
             text = { Text(stringResource(R.string.reader_keep_awake)) },
             trailingIcon = { if (settings.keepScreenOn) CheckMark() },
             onClick = onSetKeepScreenOn,
+        )
+        HorizontalDivider()
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.reader_about)) },
+            onClick = onShowAbout,
         )
     }
 }

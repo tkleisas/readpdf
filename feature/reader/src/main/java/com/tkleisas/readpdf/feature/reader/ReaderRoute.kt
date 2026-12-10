@@ -16,6 +16,7 @@ fun ReaderRoute(
     dependencies: ReaderDependencies,
     printer: PdfPrinter,
     onBack: () -> Unit,
+    onShowAbout: () -> Unit,
 ) {
     val viewModel: ReaderViewModel = viewModel(
         factory = ReaderViewModel.factory(dependencies),
@@ -68,5 +69,6 @@ fun ReaderRoute(
         onPreviousSearchHit = viewModel::previousSearchHit,
         onSelectSearchHit = viewModel::selectSearchHit,
         onClearSearch = viewModel::clearSearch,
+        onShowAbout = onShowAbout,
     )
 }

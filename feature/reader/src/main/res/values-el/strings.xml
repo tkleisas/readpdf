@@ -22,6 +22,7 @@
     <string name="reader_contents">Περιεχόμενα</string>
     <string name="reader_bookmarks">Σελιδοδείκτες</string>
     <string name="reader_print">Εκτύπωση</string>
+    <string name="reader_about">Σχετικά με το ReadPDF</string>
     <string name="reader_search">Αναζήτηση στο έγγραφο</string>
     <string name="reader_search_hint">Εύρεση κειμένου</string>
     <string name="reader_clear_search">Καθαρισμός αναζήτησης</string>

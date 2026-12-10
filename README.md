@@ -1,6 +1,10 @@
 # ReadPDF
 
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](CHANGELOG.md)
+
 A focused, local-first PDF reader for Android phones and tablets.
+Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf)
 
 - Kotlin + Jetpack Compose, Material 3
 - Android 10+ (minSdk 29), targetSdk 36
@@ -94,6 +98,24 @@ Default resources are English. Greek translations live in `values-el` in the app
 - Internal link *annotations* are not surfaced by the platform API; internal navigation is available through the outline and bookmarks. External link annotations are supported.
 - Text selection is single-page.
 - Annotations, form editing, OCR, and cloud sync are intentionally out of scope.
+
+## Versioning
+
+Releases use Semantic Versioning and annotated Git tags such as `v0.1.0`.
+The app `versionName` matches the tag, while `versionCode` increases monotonically.
+See [docs/releasing.md](docs/releasing.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## Credits
+
+- **Product manager:** Tasos Kleisas
+- **AI software engineer:** OpenCode Agent · DeepSeek V4.1 Flash 1017
+
+## License
+
+ReadPDF is free software licensed under the
+[GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`).
+
+Copyright (C) 2026 Tasos Kleisas.
 
 ## Privacy
 

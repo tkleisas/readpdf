@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="library_title">ReadPDF</string>
+    <string name="library_about">About ReadPDF</string>
     <string name="library_subtitle">Your PDFs, kept on this device</string>
     <string name="library_recent">Recent</string>
     <string name="library_open_pdf">Open PDF</string>

@@ -121,6 +121,7 @@ internal fun ReaderScreen(
     onPreviousSearchHit: () -> Unit,
     onSelectSearchHit: (Int) -> Unit,
     onClearSearch: () -> Unit,
+    onShowAbout: () -> Unit = {},
 ) {
     when (val current = state) {
         ReaderUiState.Idle,
@@ -163,6 +164,7 @@ internal fun ReaderScreen(
                     onPreviousSearchHit = onPreviousSearchHit,
                     onSelectSearchHit = onSelectSearchHit,
                     onClearSearch = onClearSearch,
+                    onShowAbout = onShowAbout,
                 )
             }
         }
@@ -190,6 +192,7 @@ private fun ReadyReaderScreen(
     onPreviousSearchHit: () -> Unit,
     onSelectSearchHit: (Int) -> Unit,
     onClearSearch: () -> Unit,
+    onShowAbout: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val windowWidthDp = configuration.screenWidthDp
@@ -331,6 +334,10 @@ private fun ReadyReaderScreen(
                     onPrint = {
                         menuOpen = false
                         onPrint()
+                    },
+                    onShowAbout = {
+                        menuOpen = false
+                        onShowAbout()
                     },
                     onSetReaderMode = { mode ->
                         menuOpen = false

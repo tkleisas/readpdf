@@ -61,6 +61,7 @@ fun LibraryScreen(
     onOpenPdf: () -> Unit,
     onOpenDocument: (RecentDocument) -> Unit,
     onRemoveDocument: (RecentDocument) -> Unit,
+    onShowAbout: () -> Unit = {},
 ) {
     Scaffold(
         floatingActionButton = {
@@ -85,7 +86,7 @@ fun LibraryScreen(
                     .fillMaxWidth()
                     .widthIn(max = 1100.dp),
             ) {
-                LibraryHeader()
+                LibraryHeader(onShowAbout = onShowAbout)
 
                 when {
                     state.isLoading -> {
@@ -145,22 +146,36 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibraryHeader() {
-    Column(
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
+private fun LibraryHeader(onShowAbout: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.library_title),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.library_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.library_title),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.library_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(
+            onClick = onShowAbout,
+            modifier = Modifier.testTag("library_about"),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_about),
+                contentDescription = stringResource(R.string.library_about),
+            )
+        }
     }
 }
 

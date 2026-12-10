@@ -79,6 +79,26 @@ class LibraryScreenTest {
         assertEquals(document, removed)
     }
 
+    @Test
+    fun aboutButtonInvokesCallback() {
+        var about = false
+        composeRule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    state = LibraryUiState(isLoading = false),
+                    onOpenPdf = {},
+                    onOpenDocument = {},
+                    onRemoveDocument = {},
+                    onShowAbout = { about = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("library_about").performClick()
+
+        assertTrue(about)
+    }
+
     private fun document() = RecentDocument(
         uri = "content://library-test",
         displayName = "Book.pdf",

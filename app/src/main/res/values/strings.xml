@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ReadPDF</string>
+    <string name="app_name" translatable="false">ReadPDF</string>
+    <string name="about_title">About ReadPDF</string>
+    <string name="about_version">Version %1$s (build %2$d)</string>
+    <string name="about_description">A focused, local-first PDF reader. No accounts, ads, analytics, or network access.</string>
+    <string name="about_software_engineer">Software engineer: %1$s</string>
+    <string name="about_product_manager">Product manager: %1$s</string>
+    <string name="about_license">License: GNU General Public License v3.0 only</string>
+    <string name="about_source">View source on GitHub</string>
+    <string name="about_close">Close</string>
+    <string name="about_engineer_name" translatable="false">OpenCode Agent · DeepSeek V4.1 Flash 1017</string>
+    <string name="about_product_manager_name" translatable="false">Tasos Kleisas</string>
+    <string name="about_source_url" translatable="false">https://github.com/tkleisas/readpdf</string>
 </resources>

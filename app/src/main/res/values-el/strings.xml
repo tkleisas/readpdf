@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_title">Σχετικά με το ReadPDF</string>
+    <string name="about_version">Έκδοση %1$s (build %2$d)</string>
+    <string name="about_description">Ένας εστιασμένος αναγνώστης PDF, τοπικός στη συσκευή σας. Χωρίς λογαριασμούς, διαφημίσεις, αναλυτικά στοιχεία ή πρόσβαση στο δίκτυο.</string>
+    <string name="about_software_engineer">Μηχανικός λογισμικού: %1$s</string>
+    <string name="about_product_manager">Υπεύθυνος προϊόντος: %1$s</string>
+    <string name="about_license">Άδεια: GNU General Public License v3.0 only</string>
+    <string name="about_source">Προβολή πηγαίου κώδικα στο GitHub</string>
+    <string name="about_close">Κλείσιμο</string>
+</resources>

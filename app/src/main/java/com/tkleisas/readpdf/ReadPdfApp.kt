@@ -4,6 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkleisas.readpdf.feature.library.LibraryScreen
@@ -30,6 +33,8 @@ fun ReadPdfApp(
         }
     }
 
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+
     val currentUri = documentUri
     if (currentUri == null) {
         LibraryScreen(
@@ -37,6 +42,7 @@ fun ReadPdfApp(
             onOpenPdf = { openDocumentLauncher.launch(arrayOf("application/pdf")) },
             onOpenDocument = { document -> mainViewModel.openDocument(document.uri) },
             onRemoveDocument = libraryViewModel::remove,
+            onShowAbout = { showAbout = true },
         )
     } else {
         ReaderRoute(
@@ -44,6 +50,11 @@ fun ReadPdfApp(
             dependencies = graph.readerDependencies,
             printer = graph.pdfPrinter,
             onBack = mainViewModel::closeDocument,
+            onShowAbout = { showAbout = true },
         )
+    }
+
+    if (showAbout) {
+        AboutDialog(onDismiss = { showAbout = false })
     }
 }

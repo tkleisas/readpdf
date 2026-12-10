@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="library_title">ReadPDF</string>
+    <string name="library_about">Σχετικά με το ReadPDF</string>
     <string name="library_subtitle">Τα PDF σας, μόνο σε αυτή τη συσκευή</string>
     <string name="library_recent">Πρόσφατα</string>
     <string name="library_open_pdf">Άνοιγμα PDF</string>
