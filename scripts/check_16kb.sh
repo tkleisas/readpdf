@@ -2,11 +2,29 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
-ZIPALIGN="$HOME/Android/Sdk/build-tools/37.0.0/zipalign"
+APK="${1:-$ROOT/app/build/outputs/apk/release/app-release.apk}"
+ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 
 if [[ ! -f "$APK" ]]; then
-  echo "Release APK not found. Run ./gradlew assembleRelease first." >&2
+  echo "Release APK not found: $APK" >&2
+  echo "Run ./gradlew assembleRelease first." >&2
+  exit 1
+fi
+
+ZIPALIGN="${ZIPALIGN:-}"
+if [[ -z "$ZIPALIGN" ]]; then
+  if command -v zipalign >/dev/null 2>&1; then
+    ZIPALIGN="$(command -v zipalign)"
+  else
+    ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name zipalign -type f 2>/dev/null | sort -V | tail -1)"
+  fi
+fi
+if [[ -z "$ZIPALIGN" || ! -x "$ZIPALIGN" ]]; then
+  echo "zipalign not found; set ZIPALIGN or ANDROID_HOME." >&2
+  exit 1
+fi
+if ! command -v readelf >/dev/null 2>&1; then
+  echo "readelf not found; install binutils." >&2
   exit 1
 fi
 
@@ -19,9 +37,14 @@ unzip -q "$APK" 'lib/*' -d "$TMP"
 
 status=0
 while IFS= read -r so; do
+  method="$(unzip -lv "$APK" "${so#"$TMP"/}" | awk 'NR == 4 {print $2}')"
+  if [[ "$method" != "Stored" ]]; then
+    echo "Native library is compressed: ${so#"$TMP"/}" >&2
+    status=1
+  fi
   bad="$(readelf -lW "$so" | awk '/LOAD/ && $NF !~ /0x4000|0x8000|0x10000/ {print}')"
   if [[ -n "$bad" ]]; then
-    echo "Unsupported LOAD alignment in $so:" >&2
+    echo "Unsupported LOAD alignment in ${so#"$TMP"/}:" >&2
     echo "$bad" >&2
     status=1
   else

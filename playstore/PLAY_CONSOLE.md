@@ -69,12 +69,13 @@ Expected rating: Everyone / PEGI 3 / USK 0.
 
 ## 16 KB page size compliance
 
-Verified for the release APK:
+Verified for the release APK and for a universal APK generated from the release
+AAB with bundletool 1.18.3:
 
 - All native libraries are stored uncompressed and 16 KB zip-aligned.
 - Every ELF `LOAD` segment uses `2**14` (16 KB) or larger alignment.
 - Libraries present: `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`.
-- Verification script: `scripts/check_16kb.sh`.
+- Verification script: `scripts/check_16kb.sh` (APK).
 
 ## Release checks
 
