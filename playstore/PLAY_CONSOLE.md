@@ -86,6 +86,13 @@ AAB with bundletool 1.18.3:
 
 The release AAB and APK are R8-minified and resource-shrunk. Install the signed release APK on a device and verify recents, search, outline, selection, printing, and password flows before uploading.
 
+## Testing requirement for new personal accounts
+
+If ReadPDF is being published from a new personal Google Play developer account,
+Play requires a closed test with at least 12 testers for 14 consecutive days
+before production access is granted. Organization accounts may be exempt.
+Budget for this before announcing a launch date.
+
 ## Upload plan
 
 1. Enroll in Play App Signing and keep the upload key safe.
@@ -95,4 +102,5 @@ The release AAB and APK are R8-minified and resource-shrunk. Install the signed 
 5. Complete Data safety, content rating, target audience, ads, and app access forms.
 6. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
 7. Run the pre-launch report and fix any device-specific issues.
-8. Promote to closed testing, then production.
+8. Run the required closed test (12 testers / 14 days for new personal accounts).
+9. Promote to production.
