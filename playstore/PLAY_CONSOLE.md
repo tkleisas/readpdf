@@ -91,7 +91,8 @@ The release AAB and APK are R8-minified and resource-shrunk. Install the signed 
 1. Enroll in Play App Signing and keep the upload key safe.
 2. Create the app in Play Console with package `com.tkleisas.readpdf`.
 3. Upload the signed AAB to Internal testing.
-4. Complete Data safety, content rating, target audience, ads, and app access forms.
-5. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
-6. Run the pre-launch report and fix any device-specific issues.
-7. Promote to closed testing, then production.
+4. Upload `app/build/outputs/mapping/release/mapping.txt` as the deobfuscation file.
+5. Complete Data safety, content rating, target audience, ads, and app access forms.
+6. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
+7. Run the pre-launch report and fix any device-specific issues.
+8. Promote to closed testing, then production.
