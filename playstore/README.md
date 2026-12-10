@@ -14,6 +14,8 @@ these files are compiled into the app.
 | `sample-pdfs/` | Fictional documents used for screenshot captures |
 | `listing/en-US.md` | English (United States) listing copy |
 | `listing/el-GR.md` | Greek (Greece) listing copy |
+| `listing/whatsnew-en-US.txt` | English release notes for the current version |
+| `listing/whatsnew-el-GR.txt` | Greek release notes for the current version |
 | `PLAY_CONSOLE.md` | Console setup, data safety, content rating, upload plan |
 | `AAB_CHECKLIST.md` | Release artifact and submission checklist |
 | `privacy-policy.md` | Markdown source for the published privacy policy |

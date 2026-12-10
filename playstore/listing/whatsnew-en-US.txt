@@ -1,0 +1,1 @@
+Preparation for the first Play Store release. Smaller, faster R8 release builds and 16 KB page-size support. Reading, search, selection, printing, and your local-only privacy are unchanged.

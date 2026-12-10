@@ -29,6 +29,7 @@
 - 7-inch tablet screenshots: `screenshots/tablet-7/` (1200 × 1796)
 - 10-inch tablet screenshots: `screenshots/tablet-10/` (1600 × 2436)
 - Screenshots use the English UI. The Greek listing may reuse them or add Greek captures later.
+- Release notes: `listing/whatsnew-en-US.txt` and `listing/whatsnew-el-GR.txt`.
 
 ## Data safety answers
 
