@@ -8,3 +8,9 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.hprof
+keystore.properties
+*.jks
+*.keystore
+*.p12
+__pycache__/
+*.pyc

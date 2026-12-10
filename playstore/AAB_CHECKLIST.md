@@ -1,0 +1,22 @@
+# Release artifact checklist
+
+- [x] `versionCode` increased monotonically (`3`)
+- [x] `versionName` matches the release tag (`0.1.2` / `v0.1.2`)
+- [x] R8 minification and resource shrinking enabled
+- [x] Release signed with upload key from `~/.volna/keystore.properties`
+- [x] 16 KB zip alignment verified
+- [x] 16 KB ELF `LOAD` alignment verified for all ABIs
+- [x] No `INTERNET` permission
+- [x] Privacy policy published
+- [x] Store icon, feature graphic, phone, 7-inch, and 10-inch screenshots generated
+- [ ] Play Console account and upload key registered (Console action)
+- [ ] Upload AAB to internal testing (Console action)
+- [ ] Complete Play Console data-safety and content-rating forms (Console action)
+- [ ] Run Play pre-launch report (Console action)
+
+## Artifact paths
+
+- APK: `app/build/outputs/apk/release/app-release.apk`
+- AAB: `app/build/outputs/bundle/release/app-release.aab`
+- Checksums: `playstore/SHA256SUMS` (regenerate after the final release build
+  with `sha256sum`).

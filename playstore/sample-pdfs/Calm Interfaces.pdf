@@ -1,0 +1,174 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 767 >>
+stream
+q 0.690 0.310 0.200 rg 0 0 595 842 re f Q
+BT 0.980 0.910 0.820 rg /F2 9 Tf 1 0 0 1 64 772 Tm (A POCKET GUIDE) Tj ET
+q 0.780 0.430 0.290 RG 0.7 w 360 842 m 360 0 l S Q
+q 0.780 0.430 0.290 RG 0.7 w 390 842 m 390 0 l S Q
+q 0.780 0.430 0.290 RG 0.7 w 420 842 m 420 0 l S Q
+q 0.780 0.430 0.290 RG 0.7 w 450 842 m 450 0 l S Q
+q 0.780 0.430 0.290 RG 0.7 w 480 842 m 480 0 l S Q
+q 0.780 0.430 0.290 RG 0.7 w 510 842 m 510 0 l S Q
+BT 0.990 0.940 0.850 rg /F4 38 Tf 1 0 0 1 64 592 Tm (Designing) Tj ET
+BT 0.990 0.940 0.850 rg /F4 38 Tf 1 0 0 1 64 544 Tm (Calm) Tj ET
+BT 0.990 0.940 0.850 rg /F4 38 Tf 1 0 0 1 64 496 Tm (Interfaces) Tj ET
+BT 0.980 0.910 0.820 rg /F3 15 Tf 1 0 0 1 66 422 Tm (A small guide to thoughtful software) Tj ET
+q 0.980 0.910 0.820 rg 64 150 100 2 re f Q
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 17 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R /F4 4 0 R /F5 5 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 949 >>
+stream
+q 0.980 0.969 0.945 rg 0 0 595 842 re f Q
+BT 0.690 0.310 0.200 rg /F2 9 Tf 1 0 0 1 64 752 Tm (CHAPTER 01) Tj ET
+BT 0.200 0.160 0.130 rg /F4 27 Tf 1 0 0 1 64 720 Tm (Begin with attention) Tj ET
+q 0.690 0.310 0.200 RG 1.2 w 64 152 m 170 152 l S Q
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 637 Tm (Calm software begins with a decision about what deserves) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 616 Tm (attention. Every control, label, and animation is a) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 595 Tm (request. Make fewer requests, and make each one count.) Tj ET
+q 0.920 0.890 0.830 rg 64 166 467 96 re f Q
+BT 0.200 0.160 0.130 rg /F2 10 Tf 1 0 0 1 82 236 Tm (PRINCIPLE) Tj ET
+BT 0.400 0.290 0.220 rg /F5 13 Tf 1 0 0 1 82 212 Tm (Make the next step obvious, then get out of the way.) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 64 37 Tm (READPDF PRESS) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 500 37 Tm (02) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 17 0 R /MediaBox [0 0 595 842] /Contents 8 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R /F4 4 0 R /F5 5 0 R >> >> >>
+endobj
+10 0 obj
+<< /Length 936 >>
+stream
+q 0.980 0.969 0.945 rg 0 0 595 842 re f Q
+BT 0.690 0.310 0.200 rg /F2 9 Tf 1 0 0 1 64 752 Tm (CHAPTER 02) Tj ET
+BT 0.200 0.160 0.130 rg /F4 27 Tf 1 0 0 1 64 720 Tm (Reduce the noise) Tj ET
+q 0.690 0.310 0.200 RG 1.2 w 64 152 m 170 152 l S Q
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 637 Tm (The loudest element wins. If everything is highlighted,) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 616 Tm (nothing is. Remove one decoration from every screen and) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 595 Tm (notice how much easier it becomes to read.) Tj ET
+q 0.920 0.890 0.830 rg 64 166 467 96 re f Q
+BT 0.200 0.160 0.130 rg /F2 10 Tf 1 0 0 1 82 236 Tm (PRINCIPLE) Tj ET
+BT 0.400 0.290 0.220 rg /F5 13 Tf 1 0 0 1 82 212 Tm (Make the next step obvious, then get out of the way.) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 64 37 Tm (READPDF PRESS) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 500 37 Tm (03) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 17 0 R /MediaBox [0 0 595 842] /Contents 10 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R /F4 4 0 R /F5 5 0 R >> >> >>
+endobj
+12 0 obj
+<< /Length 949 >>
+stream
+q 0.980 0.969 0.945 rg 0 0 595 842 re f Q
+BT 0.690 0.310 0.200 rg /F2 9 Tf 1 0 0 1 64 752 Tm (CHAPTER 03) Tj ET
+BT 0.200 0.160 0.130 rg /F4 27 Tf 1 0 0 1 64 720 Tm (Make it legible) Tj ET
+q 0.690 0.310 0.200 RG 1.2 w 64 152 m 170 152 l S Q
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 637 Tm (Legibility is an act of hospitality. Choose type sizes) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 616 Tm (that do not punish tired eyes. Give text a comfortable) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 595 Tm (measure. Let the page breathe before you add another idea.) Tj ET
+q 0.920 0.890 0.830 rg 64 166 467 96 re f Q
+BT 0.200 0.160 0.130 rg /F2 10 Tf 1 0 0 1 82 236 Tm (PRINCIPLE) Tj ET
+BT 0.400 0.290 0.220 rg /F5 13 Tf 1 0 0 1 82 212 Tm (Make the next step obvious, then get out of the way.) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 64 37 Tm (READPDF PRESS) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 500 37 Tm (04) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 17 0 R /MediaBox [0 0 595 842] /Contents 12 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R /F4 4 0 R /F5 5 0 R >> >> >>
+endobj
+14 0 obj
+<< /Length 1032 >>
+stream
+q 0.980 0.969 0.945 rg 0 0 595 842 re f Q
+BT 0.690 0.310 0.200 rg /F2 9 Tf 1 0 0 1 64 752 Tm (CHAPTER 04) Tj ET
+BT 0.200 0.160 0.130 rg /F4 27 Tf 1 0 0 1 64 720 Tm (Leave room to breathe) Tj ET
+q 0.690 0.310 0.200 RG 1.2 w 64 152 m 170 152 l S Q
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 637 Tm (Space is not empty. It is the pause that makes the next) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 616 Tm (thing intelligible. A calm interface is not one with) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 595 Tm (nothing in it; it is one where every thing has enough room) Tj ET
+BT 0.200 0.180 0.160 rg /F3 13 Tf 1 0 0 1 64 574 Tm (to be understood.) Tj ET
+q 0.920 0.890 0.830 rg 64 166 467 96 re f Q
+BT 0.200 0.160 0.130 rg /F2 10 Tf 1 0 0 1 82 236 Tm (PRINCIPLE) Tj ET
+BT 0.400 0.290 0.220 rg /F5 13 Tf 1 0 0 1 82 212 Tm (Make the next step obvious, then get out of the way.) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 64 37 Tm (READPDF PRESS) Tj ET
+BT 0.490 0.440 0.380 rg /F1 8 Tf 1 0 0 1 500 37 Tm (05) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 17 0 R /MediaBox [0 0 595 842] /Contents 14 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R /F4 4 0 R /F5 5 0 R >> >> >>
+endobj
+16 0 obj
+<< /Type /Catalog /Pages 17 0 R /Outlines 18 0 R >>
+endobj
+17 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R 11 0 R 13 0 R 15 0 R] /Count 5 >>
+endobj
+18 0 obj
+<< /Type /Outlines /First 19 0 R /Last 23 0 R /Count 5 >>
+endobj
+19 0 obj
+<< /Title (Cover) /Parent 18 0 R /Next 20 0 R /Dest [7 0 R /Fit] >>
+endobj
+20 0 obj
+<< /Title (Begin with attention) /Parent 18 0 R /Prev 19 0 R /Next 21 0 R /Dest [9 0 R /Fit] >>
+endobj
+21 0 obj
+<< /Title (Reduce the noise) /Parent 18 0 R /Prev 20 0 R /Next 22 0 R /Dest [11 0 R /Fit] >>
+endobj
+22 0 obj
+<< /Title (Make it legible) /Parent 18 0 R /Prev 21 0 R /Next 23 0 R /Dest [13 0 R /Fit] >>
+endobj
+23 0 obj
+<< /Title (Leave room to breathe) /Parent 18 0 R /Prev 22 0 R /Dest [15 0 R /Fit] >>
+endobj
+xref
+0 24
+0000000000 65535 f 
+0000000015 00000 n 
+0000000112 00000 n 
+0000000214 00000 n 
+0000000313 00000 n 
+0000000411 00000 n 
+0000000511 00000 n 
+0000001329 00000 n 
+0000001496 00000 n 
+0000002496 00000 n 
+0000002663 00000 n 
+0000003651 00000 n 
+0000003820 00000 n 
+0000004821 00000 n 
+0000004990 00000 n 
+0000006075 00000 n 
+0000006244 00000 n 
+0000006312 00000 n 
+0000006397 00000 n 
+0000006471 00000 n 
+0000006555 00000 n 
+0000006667 00000 n 
+0000006776 00000 n 
+0000006884 00000 n 
+trailer
+<< /Size 24 /Root 16 0 R >>
+startxref
+6985
+%%EOF

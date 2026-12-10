@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReadPDF — a quiet, local PDF reader</title>
+  <meta name="description" content="A fast, private PDF reader for Android phones and tablets. Continuous or page-by-page reading, search, selection, bookmarks, printing, and no tracking.">
+  <meta property="og:title" content="ReadPDF — a quiet, local PDF reader">
+  <meta property="og:description" content="Read PDFs on your phone or tablet. Everything stays on your device.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tkleisas.github.io/readpdf/">
+  <meta property="og:image" content="https://tkleisas.github.io/readpdf/assets/feature-graphic.png">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/readpdf-icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="./">
+    <img src="assets/readpdf-icon-192.png" alt="" width="40" height="40">
+    <span>ReadPDF</span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a href="#features">Features</a>
+    <a href="#screens">Screens</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/tkleisas/readpdf" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">ANDROID 10+ · PHONES + TABLETS</p>
+      <h1>Read PDFs.<br><em>Keep them yours.</em></h1>
+      <p class="lead">A focused PDF reader with a quiet interface, fast zoom, tablet thumbnails, search, and printing. No accounts, ads, analytics, or network permission.</p>
+      <div class="actions">
+        <a class="button primary" href="https://play.google.com/store/apps/details?id=com.tkleisas.readpdf" rel="noopener">Get it on Google Play</a>
+        <a class="button secondary" href="https://github.com/tkleisas/readpdf" rel="noopener">Source on GitHub</a>
+      </div>
+      <p class="small">Free software under the GNU GPL v3.0 · Version 0.1.2</p>
+    </div>
+    <div class="hero-art">
+      <img src="assets/feature-graphic.png" alt="ReadPDF feature graphic" width="1024" height="500">
+      <div class="hero-note">A reader, not a platform.</div>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <p class="eyebrow">WHAT IT DOES</p>
+    <h2>Small on the surface. Complete where it counts.</h2>
+    <div class="feature-grid">
+      <article>
+        <span class="glyph">↕</span>
+        <h3>Read the way you like</h3>
+        <p>Continuous vertical reading or page-by-page mode, with pinch and double-tap zoom and memory-aware page rendering.</p>
+      </article>
+      <article>
+        <span class="glyph">▤</span>
+        <h3>Built for tablets</h3>
+        <p>An optional page-thumbnail rail keeps context on large screens. Phones get the same reader without extra chrome.</p>
+      </article>
+      <article>
+        <span class="glyph">⌕</span>
+        <h3>Find, select, copy</h3>
+        <p>Search inside the document with live highlights and exact-match navigation. Select text with draggable handles and copy it.</p>
+      </article>
+      <article>
+        <span class="glyph">⎙</span>
+        <h3>Print and save</h3>
+        <p>Use Android's print framework for the full document, page ranges, or Save as PDF — including protected PDFs.</p>
+      </article>
+      <article>
+        <span class="glyph">◐</span>
+        <h3>Quiet reading</h3>
+        <p>Night page inversion, keep-screen-on, bookmarks, and a resumable reading position. English and Greek UI.</p>
+      </article>
+      <article>
+        <span class="glyph">⌂</span>
+        <h3>Yours, locally</h3>
+        <p>Files are opened read-only through the system picker. Recents and bookmarks live in local app storage. There is no network permission.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="screens" class="section screens-section">
+    <p class="eyebrow">A CLOSER LOOK</p>
+    <h2>Reader, rail, search.</h2>
+    <div class="screens">
+      <figure>
+        <img src="assets/screens/tablet-reader.png" alt="ReadPDF reading a book on a tablet with the thumbnail rail">
+        <figcaption>Continuous reading with tablet thumbnails</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screens/tablet-search.png" alt="ReadPDF in-document search with a highlighted result">
+        <figcaption>Search with live match highlights</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screens/phone-reader.png" alt="ReadPDF page reading on a phone">
+        <figcaption>The same thoughtful reader on a phone</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section privacy-callout">
+    <div>
+      <p class="eyebrow">PRIVACY BY ARCHITECTURE</p>
+      <h2>Nothing leaves your device.</h2>
+      <p>ReadPDF has no network permission, no analytics, and no accounts. Your documents, recent list, bookmarks, and settings stay in local app storage. Removing a document from recents releases its persisted read permission.</p>
+    </div>
+    <a class="button secondary" href="privacy.html">Read the privacy policy</a>
+  </section>
+
+  <section class="section open-source">
+    <p class="eyebrow">OPEN SOURCE</p>
+    <h2>GPL-3.0-only.</h2>
+    <p>ReadPDF is free software. The source, release history, and issue tracker are public on GitHub. The app is built with Kotlin, Jetpack Compose, and the platform PDF renderer — no bundled PDF engine.</p>
+    <div class="actions">
+      <a class="button secondary" href="https://github.com/tkleisas/readpdf" rel="noopener">Browse the repository</a>
+      <a class="button secondary" href="https://github.com/tkleisas/readpdf/releases" rel="noopener">Release history</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">
+    <img src="assets/readpdf-icon-192.png" alt="" width="32" height="32">
+    <span>ReadPDF</span>
+  </div>
+  <p>Copyright © 2026 Tasos Kleisas. Licensed under GPL-3.0-only.</p>
+  <p class="credits">Product manager: Tasos Kleisas · AI software engineer: OpenCode Agent · DeepSeek V4.1 Flash 1017</p>
+  <nav aria-label="Footer navigation">
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/tkleisas/readpdf" rel="noopener">Source</a>
+    <a href="https://github.com/tkleisas/readpdf/issues" rel="noopener">Contact</a>
+  </nav>
+</footer>
+</body>
+</html>

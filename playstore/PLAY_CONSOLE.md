@@ -1,0 +1,95 @@
+# Play Console submission notes
+
+## Release identity
+
+- Package: `com.tkleisas.readpdf`
+- Version name: `0.1.2`
+- Version code: `3`
+- Min SDK: 29 (Android 10)
+- Target SDK: 36
+- Release artifact: `app/build/outputs/bundle/release/app-release.aab`
+- Signed with the local upload key from `~/.volna/keystore.properties`; never commit or upload the key itself.
+
+## Store listing
+
+- Default language: English (United States)
+- Additional language: Greek (`el-GR`)
+- Category: Productivity (alternative: Books & Reference)
+- App type: Application, free
+- Contains ads: No
+- In-app purchases: No
+- App access: No login or restricted access
+- Website: https://tkleisas.github.io/readpdf/
+- Privacy policy: https://tkleisas.github.io/readpdf/privacy.html
+- Support: https://github.com/tkleisas/readpdf/issues
+- Contact email: use the developer email configured in Play Console (not stored in this repo)
+- Icon: `icon/readpdf-icon-512.png` (512 × 512)
+- Feature graphic: `feature-graphic/readpdf-feature-graphic-1024x500.png` (1024 × 500)
+- Phone screenshots: `screenshots/phone/` (1080 × 1770)
+- 7-inch tablet screenshots: `screenshots/tablet-7/` (1200 × 1796)
+- 10-inch tablet screenshots: `screenshots/tablet-10/` (1600 × 2436)
+- Screenshots use the English UI. The Greek listing may reuse them or add Greek captures later.
+
+## Data safety answers
+
+- Does the app collect or share any required user data? **No.**
+- Data collection: **None.**
+- Data sharing: **None.**
+- Analytics: **None.**
+- Advertising: **None.**
+- Account creation: **No.**
+- Data deletion: users can clear recents/bookmarks/settings from the app or remove all app data via Android settings; no server-side data exists.
+- Encryption in transit: not applicable because no data is transmitted.
+- Is the app designed for children? No.
+- Families policy: not applicable.
+
+ReadPDF stores document URIs/display names, last page, bookmarks, and reader preferences locally on the device. It has no `INTERNET` permission.
+
+## Content rating
+
+Questionnaire guidance:
+
+- Violence, sexuality, language, controlled substances, gambling: No
+- User-generated content sharing: No
+- Social features: No
+- Ads: No
+- In-app purchases: No
+- Location sharing: No
+- The app is a general-purpose document reader; not child-directed.
+
+Expected rating: Everyone / PEGI 3 / USK 0.
+
+## Permissions and manifest
+
+- No `INTERNET`
+- No broad storage permission; uses the Storage Access Framework
+- No location, contacts, camera, microphone, or advertising ID access
+- Only the AndroidX internal permission `com.tkleisas.readpdf.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+
+## 16 KB page size compliance
+
+Verified for the release APK:
+
+- All native libraries are stored uncompressed and 16 KB zip-aligned.
+- Every ELF `LOAD` segment uses `2**14` (16 KB) or larger alignment.
+- Libraries present: `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`.
+- Verification script: `scripts/check_16kb.sh`.
+
+## Release checks
+
+```bash
+./gradlew testDebugUnitTest lintDebug assembleRelease bundleRelease
+./scripts/check_16kb.sh
+```
+
+The release AAB and APK are R8-minified and resource-shrunk. Install the signed release APK on a device and verify recents, search, outline, selection, printing, and password flows before uploading.
+
+## Upload plan
+
+1. Enroll in Play App Signing and keep the upload key safe.
+2. Create the app in Play Console with package `com.tkleisas.readpdf`.
+3. Upload the signed AAB to Internal testing.
+4. Complete Data safety, content rating, target audience, ads, and app access forms.
+5. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
+6. Run the pre-launch report and fix any device-specific issues.
+7. Promote to closed testing, then production.

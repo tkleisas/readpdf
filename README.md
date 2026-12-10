@@ -1,10 +1,12 @@
 # ReadPDF
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.2-green.svg)](CHANGELOG.md)
 
 A focused, local-first PDF reader for Android phones and tablets.
-Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf)
+Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf) ·
+Website: [tkleisas.github.io/readpdf](https://tkleisas.github.io/readpdf/) ·
+[Google Play](https://play.google.com/store/apps/details?id=com.tkleisas.readpdf)
 
 - Kotlin + Jetpack Compose, Material 3
 - Android 10+ (minSdk 29), targetSdk 36
@@ -76,7 +78,31 @@ The project uses Gradle 9.7, AGP 9.3.1, Kotlin 2.4.21, and Compose BOM 2026.12.0
 ./gradlew testDebugUnitTest
 ./gradlew connectedDebugAndroidTest
 ./gradlew lintDebug
-./gradlew assembleRelease
+./gradlew assembleRelease bundleRelease
+./scripts/check_16kb.sh
+```
+
+Release builds read the upload key from `~/.volna/keystore.properties`
+(override with `READPDF_KEYSTORE_PROPERTIES`). The key and its passwords are
+never committed. The release APK/AAB are R8-minified, resource-shrunk, and
+verified for 16 KB page-size alignment.
+
+## Store assets
+
+Play Store artwork, screenshots, listing copy, and the submission checklist live
+in [playstore/](playstore/). Regenerate the fictional demo documents and graphics
+with:
+
+```bash
+python3 tools/generate_playstore_pdfs.py
+python3 tools/generate_playstore_graphics.py
+```
+
+Screenshots come from a separate `screenshot` build variant so demo data does not
+touch the normal app:
+
+```bash
+./gradlew :app:assembleScreenshot
 ```
 
 Instrumentation tests run against the connected device(s). The suite used during development covered:

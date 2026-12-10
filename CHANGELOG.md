@@ -4,6 +4,24 @@ All notable changes to ReadPDF are documented here.
 The project follows [Semantic Versioning](https://semver.org/) with Git tags of
 the form `vMAJOR.MINOR.PATCH`.
 
+## [0.1.2] - 2026-12-10
+
+### Changed
+
+- Release builds are signed with the project upload key read from
+  `~/.volna/keystore.properties`; secrets remain outside the repository.
+- Enabled R8 full mode with access/repackage optimization and non-legacy native
+  library packaging.
+- Added a `screenshot` build variant and the Play Store asset set: icon, feature
+  graphic, phone/7-inch/10-inch screenshots, English and Greek listing copy,
+  privacy policy, data-safety notes, and an upload checklist.
+- Added 16 KB page-size verification and a public GitHub Pages site with the
+  privacy policy.
+
+### Fixed
+
+- None; no user-facing reader changes.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed
@@ -35,5 +53,6 @@ Initial public release.
 - Focused in-house PDF outline parser for classic and modern PDF structures
 - GPL-3.0-only licensing and About screen with version and credits
 
+[0.1.2]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.2
 [0.1.1]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.1
 [0.1.0]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.0
