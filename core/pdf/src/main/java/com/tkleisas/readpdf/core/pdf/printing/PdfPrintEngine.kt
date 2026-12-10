@@ -16,6 +16,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 
 internal sealed interface PrintWriteResult {
@@ -67,6 +68,8 @@ internal class PdfPrintEngine(
             PrintWriteResult.Finished(selection.ranges)
         } catch (_: PrintCancelledException) {
             PrintWriteResult.Cancelled
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (error: Exception) {
             PrintWriteResult.Failed(error.message ?: "Printing failed")
         }

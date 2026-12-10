@@ -23,6 +23,8 @@
     <string name="reader_bookmarks">Bookmarks</string>
     <string name="reader_print">Print</string>
     <string name="reader_about">About ReadPDF</string>
+    <string name="reader_link_no_handler">No app can open this link</string>
+    <string name="reader_link_unsupported">This link type is not supported</string>
     <string name="reader_search">Search in document</string>
     <string name="reader_search_hint">Find text</string>
     <string name="reader_clear_search">Clear search</string>
@@ -30,6 +32,7 @@
     <string name="reader_search_progress">Searching page %1$d of %2$d…</string>
     <string name="reader_search_no_results">No matches</string>
     <string name="reader_search_position">Match %1$d of %2$d</string>
+    <string name="reader_search_truncated">Showing first %1$d matches</string>
     <string name="reader_search_result_page">Page %1$d</string>
     <string name="reader_previous">Previous</string>
     <string name="reader_next">Next</string>

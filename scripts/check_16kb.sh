@@ -33,7 +33,20 @@ echo "Checking 16 KB zip alignment..."
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-unzip -q "$APK" 'lib/*' -d "$TMP"
+
+if ! unzip -q "$APK" 'lib/*' -d "$TMP"; then
+  if unzip -l "$APK" | awk '{print $4}' | grep -q '^lib/'; then
+    echo "Could not extract native libraries from $APK." >&2
+    exit 1
+  fi
+  echo "No native libraries in this APK; nothing to align."
+  exit 0
+fi
+
+if [[ ! -d "$TMP/lib" ]]; then
+  echo "No native libraries in this APK; nothing to align."
+  exit 0
+fi
 
 status=0
 while IFS= read -r so; do

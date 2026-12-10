@@ -2,7 +2,6 @@ package com.tkleisas.readpdf.core.data.document
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.core.net.toUri
 
 interface DocumentPermissionManager {

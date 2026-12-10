@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -80,6 +79,9 @@ fun PagedPdfViewer(
     )
     var currentPageZoomed by remember { mutableStateOf(false) }
     val colorFilter = rememberPageColorFilter(invertPageColors)
+    val searchHitsByPage = remember(searchHits) {
+        searchHits.groupBy { it.pageIndex }
+    }
 
     DisposableEffect(viewportState, pagerState) {
         val unregister = viewportState.registerJumpHandler { page, _, animate ->
@@ -115,7 +117,7 @@ fun PagedPdfViewer(
             pageSize = info.pageSizes[pageIndex],
             pageCount = info.pageCount,
             colorFilter = colorFilter,
-            searchHits = searchHits.filter { it.pageIndex == pageIndex },
+            searchHits = searchHitsByPage[pageIndex].orEmpty(),
             currentSearchHitId = currentSearchHitId,
             selection = selection?.takeIf { it.pageIndex == pageIndex },
             textSelectionEnabled = textSelectionEnabled,
@@ -205,7 +207,13 @@ private fun PagedPage(
         }
         LaunchedEffect(session, pageIndex, linksEnabled) {
             links = if (linksEnabled) {
-                runCatching { session.pageLinks(pageIndex) }.getOrDefault(emptyList())
+                try {
+                    session.pageLinks(pageIndex)
+                } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    emptyList()
+                }
             } else {
                 emptyList()
             }
@@ -342,26 +350,28 @@ private fun PagedPage(
                         )
                     }
 
-                    searchHits
-                        .sortedBy { it.id == currentSearchHitId }
-                        .forEach { hit ->
-                            val color = if (hit.id == currentSearchHitId) {
-                                ReaderColors.CurrentSearchHighlight
-                            } else {
-                                ReaderColors.SearchHighlight
-                            }
-                            hit.bounds.forEach { rect ->
-                                val mapped = layout.transform.pageRectToContent(rect)
-                                drawRect(
-                                    color = color,
-                                    topLeft = Offset(mapped.left, mapped.top),
-                                    size = androidx.compose.ui.geometry.Size(
-                                        mapped.width,
-                                        mapped.height,
-                                    ),
-                                )
-                            }
+                    fun drawHit(hit: SearchHit, color: androidx.compose.ui.graphics.Color) {
+                        hit.bounds.forEach { rect ->
+                            val mapped = layout.transform.pageRectToContent(rect)
+                            drawRect(
+                                color = color,
+                                topLeft = Offset(mapped.left, mapped.top),
+                                size = androidx.compose.ui.geometry.Size(
+                                    mapped.width,
+                                    mapped.height,
+                                ),
+                            )
                         }
+                    }
+
+                    searchHits.forEach { hit ->
+                        if (hit.id != currentSearchHitId) {
+                            drawHit(hit, ReaderColors.SearchHighlight)
+                        }
+                    }
+                    searchHits.firstOrNull { it.id == currentSearchHitId }?.let { hit ->
+                        drawHit(hit, ReaderColors.CurrentSearchHighlight)
+                    }
                 }
             }
 

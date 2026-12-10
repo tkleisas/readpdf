@@ -3,13 +3,13 @@
 ## Release identity
 
 - Package: `com.tkleisas.readpdf`
-- Version name: `0.1.3`
-- Version code: `4`
+- Version name: `0.1.4`
+- Version code: `5`
 - Min SDK: 29 (Android 10)
 - Target SDK: 36
 - Build artifact: `app/build/outputs/bundle/release/app-release.aab`
-- Ready-to-upload AAB: `playstore/upload/readpdf-v0.1.3-release.aab`
-- Ready-to-upload R8 mapping: `playstore/upload/readpdf-v0.1.3-mapping.txt`
+- Ready-to-upload AAB: `playstore/upload/readpdf-v0.1.4-release.aab`
+- Ready-to-upload R8 mapping: `playstore/upload/readpdf-v0.1.4-mapping.txt`
 - Signed with the local upload key from `~/.volna/keystore.properties`; never commit or upload the key itself.
 
 ## Store listing
@@ -103,8 +103,8 @@ first; otherwise keep the rollout staged so a bad build can be halted quickly.
 1. Confirm Play App Signing and keep the upload key safe.
 2. Create the app in Play Console with package `com.tkleisas.readpdf` if it does not exist.
 3. Run `./scripts/prepare_play_upload.sh` after the final release build.
-4. Upload `playstore/upload/readpdf-v0.1.3-release.aab` directly to Production.
-5. Upload `playstore/upload/readpdf-v0.1.3-mapping.txt` as the deobfuscation file.
+4. Upload `playstore/upload/readpdf-v0.1.4-release.aab` directly to Production.
+5. Upload `playstore/upload/readpdf-v0.1.4-mapping.txt` as the deobfuscation file.
 6. Complete Data safety, content rating, target audience, ads, and app access forms.
 7. Upload the icon, feature graphic, and phone/7-inch/10-inch screenshots.
 8. Review the release summary and start with a staged rollout (for example 20%).

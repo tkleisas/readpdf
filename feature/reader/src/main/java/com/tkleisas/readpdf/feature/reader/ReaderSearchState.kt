@@ -16,6 +16,7 @@ data class ReaderSearchState(
     val totalPageCount: Int = 0,
     val hits: List<SearchHit> = emptyList(),
     val currentHitIndex: Int = -1,
+    val truncated: Boolean = false,
 ) {
     val currentHit: SearchHit?
         get() = hits.getOrNull(currentHitIndex)

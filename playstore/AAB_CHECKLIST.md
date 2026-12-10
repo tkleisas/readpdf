@@ -1,7 +1,7 @@
 # Release artifact checklist
 
-- [x] `versionCode` increased monotonically (`4`)
-- [x] `versionName` matches the release tag (`0.1.3` / `v0.1.3`)
+- [x] `versionCode` increased monotonically (`5`)
+- [x] `versionName` matches the release tag (`0.1.4` / `v0.1.4`)
 - [x] R8 minification and resource shrinking enabled
 - [x] R8 mapping generated at `app/build/outputs/mapping/release/mapping.txt`
 - [x] Release signed with upload key from `~/.volna/keystore.properties`
@@ -21,7 +21,7 @@
 
 - APK: `app/build/outputs/apk/release/app-release.apk`
 - Build AAB: `app/build/outputs/bundle/release/app-release.aab`
-- Play upload AAB: `playstore/upload/readpdf-v0.1.3-release.aab`
-- Play upload mapping: `playstore/upload/readpdf-v0.1.3-mapping.txt`
+- Play upload AAB: `playstore/upload/readpdf-v0.1.4-release.aab`
+- Play upload mapping: `playstore/upload/readpdf-v0.1.4-mapping.txt`
 - Checksums: `playstore/SHA256SUMS` for the build outputs and
   `playstore/upload/SHA256SUMS` for the named upload files.

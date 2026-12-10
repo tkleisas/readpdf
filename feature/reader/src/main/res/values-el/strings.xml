@@ -23,6 +23,8 @@
     <string name="reader_bookmarks">Σελιδοδείκτες</string>
     <string name="reader_print">Εκτύπωση</string>
     <string name="reader_about">Σχετικά με το ReadPDF</string>
+    <string name="reader_link_no_handler">Καμία εφαρμογή δεν μπορεί να ανοίξει αυτόν τον σύνδεσμο</string>
+    <string name="reader_link_unsupported">Αυτός ο τύπος συνδέσμου δεν υποστηρίζεται</string>
     <string name="reader_search">Αναζήτηση στο έγγραφο</string>
     <string name="reader_search_hint">Εύρεση κειμένου</string>
     <string name="reader_clear_search">Καθαρισμός αναζήτησης</string>
@@ -30,6 +32,7 @@
     <string name="reader_search_progress">Αναζήτηση σελίδας %1$d από %2$d…</string>
     <string name="reader_search_no_results">Δεν βρέθηκαν αντιστοιχίσεις</string>
     <string name="reader_search_position">Αντιστοίχιση %1$d από %2$d</string>
+    <string name="reader_search_truncated">Εμφάνιση των πρώτων %1$d αντιστοιχίσεων</string>
     <string name="reader_search_result_page">Σελίδα %1$d</string>
     <string name="reader_previous">Προηγούμενο</string>
     <string name="reader_next">Επόμενο</string>

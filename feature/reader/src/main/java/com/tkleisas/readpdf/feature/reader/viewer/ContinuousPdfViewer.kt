@@ -106,6 +106,9 @@ fun ContinuousPdfViewer(
         )
         val budget = rememberRenderBudget()
         val colorFilter = rememberPageColorFilter(invertPageColors)
+        val searchHitsByPage = remember(searchHits) {
+            searchHits.groupBy { it.pageIndex }
+        }
         val latestZoom by rememberUpdatedState(zoom)
         var zoomAnchor by remember { mutableStateOf<HorizontalZoomAnchor?>(null) }
 
@@ -139,7 +142,21 @@ fun ContinuousPdfViewer(
         }
 
         LaunchedEffect(listState) {
-            snapshotFlow { listState.firstVisibleItemIndex }
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                mostVisiblePage(
+                    items = layout.visibleItemsInfo.map { item ->
+                        VisiblePageItem(
+                            index = item.index,
+                            offset = item.offset,
+                            size = item.size,
+                        )
+                    },
+                    viewportStart = layout.viewportStartOffset,
+                    viewportEnd = layout.viewportEndOffset,
+                    fallback = listState.firstVisibleItemIndex,
+                )
+            }
                 .distinctUntilChanged()
                 .collect { pageIndex ->
                     viewportState.onViewportPageChanged(pageIndex)
@@ -218,7 +235,7 @@ fun ContinuousPdfViewer(
                             displayWidthPx = contentWidthPx.roundToInt(),
                             budget = budget,
                             colorFilter = colorFilter,
-                            searchHits = searchHits.filter { it.pageIndex == pageIndex },
+                            searchHits = searchHitsByPage[pageIndex].orEmpty(),
                             currentSearchHitId = currentSearchHitId,
                             selection = selection?.takeIf { it.pageIndex == pageIndex },
                             textSelectionEnabled = textSelectionEnabled,
@@ -296,7 +313,13 @@ private fun ContinuousPage(
     }
     LaunchedEffect(session, pageIndex, linksEnabled) {
         links = if (linksEnabled) {
-            runCatching { session.pageLinks(pageIndex) }.getOrDefault(emptyList())
+            try {
+                session.pageLinks(pageIndex)
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                emptyList()
+            }
         } else {
             emptyList()
         }
@@ -361,13 +384,8 @@ private fun SearchHighlightOverlay(
 ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val scale = size.width / pageSize.widthPoints
-        val ordered = searchHits.sortedBy { it.id == currentSearchHitId }
-        ordered.forEach { hit ->
-            val color = if (hit.id == currentSearchHitId) {
-                ReaderColors.CurrentSearchHighlight
-            } else {
-                ReaderColors.SearchHighlight
-            }
+
+        fun drawHit(hit: SearchHit, color: androidx.compose.ui.graphics.Color) {
             hit.bounds.forEach { rect ->
                 drawRect(
                     color = color,
@@ -375,6 +393,15 @@ private fun SearchHighlightOverlay(
                     size = Size(rect.width * scale, rect.height * scale),
                 )
             }
+        }
+
+        searchHits.forEach { hit ->
+            if (hit.id != currentSearchHitId) {
+                drawHit(hit, ReaderColors.SearchHighlight)
+            }
+        }
+        searchHits.firstOrNull { it.id == currentSearchHitId }?.let { hit ->
+            drawHit(hit, ReaderColors.CurrentSearchHighlight)
         }
     }
 }

@@ -1,7 +1,8 @@
 # ReadPDF
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.3-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.4-green.svg)](CHANGELOG.md)
+[![CI](https://github.com/tkleisas/readpdf/actions/workflows/ci.yml/badge.svg)](https://github.com/tkleisas/readpdf/actions/workflows/ci.yml)
 
 A focused, local-first PDF reader for Android phones and tablets.
 Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf) ·
@@ -111,7 +112,9 @@ touch the normal app:
 ./gradlew :app:assembleScreenshot
 ```
 
-Instrumentation tests run against the connected device(s). The suite used during development covered:
+GitHub Actions runs unit tests, lint, the release build, and 16 KB alignment
+checks on every push and pull request. Instrumentation tests run against the
+connected device(s). The suite used during development covered:
 
 - Real renderer rendering, search, text selection, and error mapping on Android 16
 - Legacy renderer rendering on an API 29 emulator

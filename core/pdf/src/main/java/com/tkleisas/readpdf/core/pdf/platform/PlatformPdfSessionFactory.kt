@@ -18,6 +18,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
 class PlatformPdfSessionFactory(
@@ -63,6 +64,13 @@ class PlatformPdfSessionFactory(
                 backend = opened.backend,
                 info = opened.info,
             )
+        } catch (cancellation: CancellationException) {
+            executor.shutdownNow()
+            dispatcher.close()
+            if (!rendererOwnsPfd.get()) {
+                runCatching { pfd.close() }
+            }
+            throw cancellation
         } catch (throwable: Throwable) {
             executor.shutdownNow()
             dispatcher.close()

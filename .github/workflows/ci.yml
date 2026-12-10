@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jvm-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install compile SDK
+        run: sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests, lint, and unsigned release build
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease bundleRelease
+
+      - name: Verify 16 KB page alignment
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "Release APK not found" >&2
+            exit 1
+          fi
+          ./scripts/check_16kb.sh "$APK"
+
+      - name: Accept an APK with no native libraries
+        run: |
+          TMP="$(mktemp -d)"
+          echo "no native libraries" > "$TMP/readme.txt"
+          (cd "$TMP" && zip -q app.apk readme.txt)
+          ./scripts/check_16kb.sh "$TMP/app.apk"
+
+# Instrumented tests need devices or emulators. Add a separate matrix job for
+# API 29 and a current Android image when a runner with KVM is available.
+# Release signing stays outside CI; the checked-in build accepts an external
+# READPDF_KEYSTORE_PROPERTIES file but never requires one.

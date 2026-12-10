@@ -18,7 +18,6 @@ import com.tkleisas.readpdf.core.pdf.document.PdfLink
 import com.tkleisas.readpdf.core.pdf.document.PdfSessionFactory
 import com.tkleisas.readpdf.core.pdf.document.TextMatch
 import com.tkleisas.readpdf.core.pdf.document.TextSelection
-import com.tkleisas.readpdf.core.pdf.outline.OutlineEntry
 import com.tkleisas.readpdf.core.pdf.outline.OutlineResult
 import com.tkleisas.readpdf.core.pdf.outline.PdfOutlineReader
 import com.tkleisas.readpdf.core.pdf.geometry.PagePoint

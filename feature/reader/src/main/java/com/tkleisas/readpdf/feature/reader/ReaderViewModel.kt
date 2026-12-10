@@ -111,7 +111,7 @@ class ReaderViewModel(
         val page = pageIndex.coerceIn(0, ready.info.pageCount - 1)
 
         viewModelScope.launch {
-            runCatching {
+            runCatchingCancellable {
                 dependencies.bookmarks.toggle(ready.uri, page)
             }
         }
@@ -209,12 +209,12 @@ class ReaderViewModel(
     }
 
     private suspend fun load(uri: String, password: String?, generation: Int) {
-        val previousDocument = runCatching {
+        val previousDocument = runCatchingCancellable {
             dependencies.recentDocuments.documents.first()
                 .firstOrNull { it.uri == uri }
         }.getOrNull()
 
-        val displayName = runCatching {
+        val displayName = runCatchingCancellable {
             dependencies.metadataReader.read(uri).displayName
         }.getOrElse {
             DocumentNameFallback.fromUri(uri)
@@ -260,7 +260,7 @@ class ReaderViewModel(
             ?.coerceIn(0, pageCount - 1)
             ?: 0
 
-        runCatching {
+        runCatchingCancellable {
             dependencies.recentDocuments.recordOpened(
                 uri = uri,
                 displayName = displayName,
@@ -283,7 +283,7 @@ class ReaderViewModel(
         outlineJob?.cancel()
         _outline.value = ReaderOutlineState.Loading
         outlineJob = viewModelScope.launch {
-            val result = runCatching {
+            val result = runCatchingCancellable {
                 dependencies.outlineReader.read(uri)
             }.getOrNull()
 
@@ -331,7 +331,7 @@ class ReaderViewModel(
         progressJob?.cancel()
         progressJob = viewModelScope.launch {
             delay(PROGRESS_DEBOUNCE_MILLIS)
-            runCatching {
+            runCatchingCancellable {
                 dependencies.recentDocuments.updateLastPage(uri, pageIndex)
             }
         }
@@ -342,12 +342,22 @@ class ReaderViewModel(
         if (ready.info.pageCount <= 0) return
 
         viewModelScope.launch {
-            runCatching {
+            runCatchingCancellable {
                 dependencies.recentDocuments.updateLastPage(
                     ready.uri,
                     ready.currentPageIndex,
                 )
             }
+        }
+    }
+
+    private suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<T> {
+        return try {
+            Result.success(block())
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            Result.failure(error)
         }
     }
 

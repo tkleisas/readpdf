@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileInputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,6 +25,8 @@ class ContentResolverPdfOutlineReader(
             openInput(Uri.parse(uri)).use { input ->
                 PdfOutlineParser(input).parse()
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: Exception) {
             OutlineResult.Unavailable(OutlineUnavailableReason.DAMAGED)
         }
