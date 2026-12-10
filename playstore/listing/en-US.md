@@ -34,6 +34,7 @@ PRIVATE BY DESIGN
 - No accounts, advertising, analytics, or tracking
 - Documents are opened read-only through the Storage Access Framework
 - Recents, bookmarks, and settings stay in the app's local storage
+- Android cloud backup and device-transfer extraction are disabled for reader data
 - Removing a recent document releases its persisted read permission
 
 OPEN SOURCE

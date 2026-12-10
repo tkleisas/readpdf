@@ -1,1 +1,1 @@
-Preparation for the first Play Store release. Smaller, faster R8 release builds and 16 KB page-size support. Reading, search, selection, printing, and your local-only privacy are unchanged.
+ReadPDF 0.1.3 disables Android cloud backup and device-transfer extraction for reader data, so local recents and bookmarks stay on your device. No reader behavior changed.

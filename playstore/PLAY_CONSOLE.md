@@ -3,8 +3,8 @@
 ## Release identity
 
 - Package: `com.tkleisas.readpdf`
-- Version name: `0.1.2`
-- Version code: `3`
+- Version name: `0.1.3`
+- Version code: `4`
 - Min SDK: 29 (Android 10)
 - Target SDK: 36
 - Release artifact: `app/build/outputs/bundle/release/app-release.aab`
@@ -44,7 +44,7 @@
 - Is the app designed for children? No.
 - Families policy: not applicable.
 
-ReadPDF stores document URIs/display names, last page, bookmarks, and reader preferences locally on the device. It has no `INTERNET` permission.
+ReadPDF stores document URIs/display names, last page, bookmarks, and reader preferences locally on the device. It has no `INTERNET` permission. Android cloud backup and device-transfer extraction are disabled, so this data is not copied off-device by the platform backup system.
 
 ## Content rating
 

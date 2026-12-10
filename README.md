@@ -1,7 +1,7 @@
 # ReadPDF
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.2-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.3-green.svg)](CHANGELOG.md)
 
 A focused, local-first PDF reader for Android phones and tablets.
 Source: [github.com/tkleisas/readpdf](https://github.com/tkleisas/readpdf) ·
@@ -145,4 +145,4 @@ Copyright (C) 2026 Tasos Kleisas.
 
 ## Privacy
 
-PDFs are opened read-only through the Storage Access Framework. ReadPDF has no network permission and keeps recents, bookmarks, and settings in local DataStore storage.
+PDFs are opened read-only through the Storage Access Framework. ReadPDF has no network permission and keeps recents, bookmarks, and settings in local DataStore storage. Android cloud backup and device-transfer extraction are disabled, so this local data is not copied off the device by the platform backup system.

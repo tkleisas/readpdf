@@ -4,6 +4,14 @@ All notable changes to ReadPDF are documented here.
 The project follows [Semantic Versioning](https://semver.org/) with Git tags of
 the form `vMAJOR.MINOR.PATCH`.
 
+## [0.1.3] - 2026-12-10
+
+### Changed
+
+- Disabled Android cloud backup and device-transfer extraction for app data.
+  Recents, bookmarks, reader preferences, and persisted document URIs no longer
+  leave the device through the platform backup system.
+
 ## [0.1.2] - 2026-12-10
 
 ### Changed
@@ -53,6 +61,7 @@ Initial public release.
 - Focused in-house PDF outline parser for classic and modern PDF structures
 - GPL-3.0-only licensing and About screen with version and credits
 
+[0.1.3]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.3
 [0.1.2]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.2
 [0.1.1]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.1
 [0.1.0]: https://github.com/tkleisas/readpdf/releases/tag/v0.1.0

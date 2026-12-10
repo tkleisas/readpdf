@@ -23,7 +23,8 @@ To provide the reader, ReadPDF stores locally in the app's private storage:
 
 Document contents are opened read-only through Android's Storage Access
 Framework. Recents, bookmarks, and settings can be removed by clearing the app's
-storage or uninstalling ReadPDF.
+storage or uninstalling ReadPDF. Android cloud backup and device-transfer
+extraction are disabled for this app data.
 
 ## Printing
 
